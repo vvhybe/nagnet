@@ -1,4 +1,5 @@
 import { execFile } from "node:child_process";
+import { randomBytes } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 import type { RelayPass } from "../src/witness/evidence";
@@ -18,6 +19,8 @@ export type Fault =
   | { kind: "slow"; mbit: number };
 
 export type Lab = {
+  /** The container's name. */
+  box: string;
   relay: RelayPass;
   beat: string;
   files: string;
@@ -53,10 +56,12 @@ export async function openLab(name: string, address = "127.0.0.1"): Promise<Lab>
   await docker("rm", "-f", box).catch(() => {});
   const ports = ["8080/tcp", "8081/tcp", "3478/udp"];
   const publish = ports.flatMap((port) => ["-p", `${address}::${port}`]);
-  await docker("run", "-d", "--rm", "--name", box, "--cap-add", "NET_ADMIN", ...publish, "wifi-lab");
+  const password = randomBytes(16).toString("hex");
+  const settings = ["--cap-add", "NET_ADMIN", "-e", `LAB_PASSWORD=${password}`];
+  await docker("run", "-d", "--rm", "--name", box, ...settings, ...publish, "wifi-lab");
   const [filesAt, beatAt, relayAt] = await Promise.all(ports.map((port) => docker("port", box, port)));
   const [beat, files] = [`http://${beatAt}/beat.txt`, `http://${filesAt}`];
-  const relay = { urls: [`turn:${relayAt}?transport=udp`], username: "lab", credential: "lab" };
+  const relay = { urls: [`turn:${relayAt}?transport=udp`], username: "lab", credential: password };
   const tc = (script: string) => docker("exec", box, "sh", "-c", script);
   let last: Fault = { kind: "clean" };
 
@@ -71,10 +76,12 @@ export async function openLab(name: string, address = "127.0.0.1"): Promise<Lab>
     if (i > 100) throw new Error(`${box} doesn't answer`);
     await new Promise((r) => setTimeout(r, 50));
   }
-  // what desk.json says of the relay: only this side of the container knows its address
-  await fetch(`${files}/desk`, { method: "PUT", body: JSON.stringify(relay) });
+  // What desk.json says of the relay: only this side of the container knows its address. Written from here, not sent
+  // over the network, where a phone's neighbours could send another.
+  await docker("exec", "-e", `RELAY=${JSON.stringify(relay)}`, box, "sh", "-c", 'printf %s "$RELAY" > relay.json');
 
   return {
+    box,
     relay: { ...relay, until: Date.now() + 86_400_000 },
     beat,
     files,

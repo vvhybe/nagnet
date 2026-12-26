@@ -5,7 +5,8 @@ import { buildLab, openLab } from "./lab.ts";
 
 /*
  * The trial on a phone: `pnpm trial:phone`. It serves the page and the line at this PC's address in the home network,
- * for as long as it runs, and spoils the line on request. The relay's password is no secret: stop it when done.
+ * for as long as it runs, and spoils the line on request. Anyone on that network can read
+ * the relay's password in desk.json, as the phone does; the relay reaches nothing but itself. Stop it when done.
  */
 
 const address =

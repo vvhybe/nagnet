@@ -1,3 +1,5 @@
+import { execFile } from "node:child_process";
+import { promisify } from "node:util";
 import { expect, test } from "./fixture";
 
 async function askMs(url: string) {
@@ -41,4 +43,28 @@ test("a narrow line is as narrow as it says, and counts what it sent", async ({ 
   expect(mbit).toBeGreaterThan(60);
   expect(mbit).toBeLessThan(85);
   expect((await lab.sent()) - before).toBeGreaterThanOrEqual(bytes);
+});
+
+test("on a home network, nobody else can use the relay or change what the page is told", async ({ lab }) => {
+  // a password of its own each run
+  expect(lab.relay.credential).toMatch(/^[0-9a-f]{32}$/);
+
+  // with the password, the relay still reaches nothing but itself: here, the container's gateway is refused
+  const client =
+    "turnutils_uclient -u lab -w $LAB_PASSWORD -e $(ip route | awk '/default/ {print $3}') -n 1 -m 1 $(hostname -i)";
+  const { stdout, stderr } = await promisify(execFile)("docker", [
+    "exec",
+    lab.box,
+    "timeout",
+    "4",
+    "sh",
+    "-c",
+    client,
+  ]).catch((e: { stdout: string; stderr: string }) => e);
+  expect(stdout + stderr).toMatch(/403/);
+
+  const before = await (await fetch(`${lab.files}/desk.json`)).json();
+  expect(before.relay.urls).toEqual(lab.relay.urls);
+  await fetch(`${lab.files}/desk`, { method: "PUT", body: '{"urls":["turn:elsewhere"]}' });
+  expect((await (await fetch(`${lab.files}/desk.json`)).json()).relay.urls).toEqual(lab.relay.urls);
 });
