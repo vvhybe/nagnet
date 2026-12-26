@@ -1,7 +1,7 @@
 # wifi: design
 
-Status: 2026-12-26. Approved by the owner, after a review by an engineer who had not seen the conversation. Nothing is
-built yet.
+Status: 2026-12-26. Approved by the owner, after a review by an engineer who had not seen the conversation. The
+measuring and the verdict are built; the look, the jokes, the card and the long watch are not.
 
 Its name is `wifi` and its address `wifi.vvhybe.app`, chosen by the owner because it explains itself. GUILTY is a
 verdict, not the name.
