@@ -22,12 +22,13 @@ const LOAD_MS = 8000;
 const CALM_AT = 35_000;
 const TOLD_AFTER_MS = 1000; // the last answers of the download are in by then
 const STEP_MS = 250;
+const BEAT_LOADED_MS = 100;
 const NOBODY_MS = 10_000;
 
 export type Sighting =
   | { at: number; kind: "start" | "load" }
   | { at: number; kind: "freeze"; ms: number }
-  | { at: number; kind: "panic"; usual: number; loaded: number };
+  | { at: number; kind: "panic"; usual: number; loaded: number | null; silent: boolean };
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
@@ -54,11 +55,12 @@ export async function stakeout(o: {
   let load: Load | null = null;
   let left = budget((navigator as { connection?: Connection }).connection);
   let loading: AbortController | null = null;
+  let loadOver = false; // also when it got nothing: it is not tried twice
 
   async function startLoad() {
     const mine = (loading = new AbortController());
     late = clock.time() - LOAD_AT;
-    beats.every(100);
+    beats.every(BEAT_LOADED_MS);
     const urls = [1, 2, 3, 4].map((n) => `${FILES}/load-${n}.bin`);
     const got = await download(urls, {
       maxMs: LOAD_MS,
@@ -67,11 +69,20 @@ export async function stakeout(o: {
       signal: mine.signal,
       spent: (bytes) => (left -= bytes),
     });
-    beats.every(STEP_MS);
-    if (!mine.signal.aborted) load = got;
+    if (mine.signal.aborted) return;
+    beats.start();
+    loadOver = true;
+    load = got;
   }
+  // nobody asks anything of the line while nobody watches; back again, the clock waits for both to be answered
+  clock.onHidden(beats.stop);
+  clock.settle(() => {
+    beats.start();
+    const answered = [beats.nextAnswer(), ...(packets ? [packets.nextAnswer()] : [])];
+    return () => answered.every((yes) => yes());
+  });
   clock.onPause(() => {
-    if (!load) loading?.abort();
+    if (!loadOver) loading?.abort();
   });
   clock.onResume(() => {
     if (loading?.signal.aborted && left > 0) void startLoad();
@@ -94,6 +105,7 @@ export async function stakeout(o: {
       packets: packets && seen(packets.shots()),
       beats: seen(beats.shots()),
       stalls: stalls.spans(),
+      pauses: clock.pauses(),
       quiet: quiet.filter((q) => q.to > q.from),
       load,
       ended,
@@ -108,13 +120,11 @@ export async function stakeout(o: {
       const over = f.to < at - STEP_MS;
       if (!over || told.some((t) => f.from < t.to && f.to > t.from)) continue;
       told.push(f);
-      o.onSighting({ at: f.from - (f.from > LOAD_AT ? late : 0), kind: "freeze", ms: f.to - f.from });
+      o.onSighting({ at: f.from - (f.from > LOAD_AT ? late : 0), kind: "freeze", ms: f.ms });
     }
     if (!toldPanic && m.panic && at >= CALM_AT + late + TOLD_AFTER_MS) {
       toldPanic = true;
-      const { usual, loaded } = m.panic;
-      if (judge(m).charges.some((c) => c.crime === "panic"))
-        o.onSighting({ at: CALM_AT, kind: "panic", usual, loaded });
+      if (judge(m).charges.some((c) => c.crime === "panic")) o.onSighting({ at: CALM_AT, kind: "panic", ...m.panic });
     }
   }
 

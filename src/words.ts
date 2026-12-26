@@ -15,19 +15,21 @@ export const VERDICT: Record<Verdict, string> = {
 const seconds = (ms: number) => (ms / 1000).toFixed(1);
 const times = (n: number) => (n === 1 ? "once" : `${n} times`);
 
+/** Not for a line that went silent: its lag may not have been judged. */
+const lagText = (p: { usual: number; loaded: number | null }) =>
+  `Lag went from ${p.usual.toFixed(0)} to ${p.loaded!.toFixed(0)} ms`;
+
 /** A charge with its number. Only what was judged is charged, so the numbers are there. */
 export function chargeText(crime: Crime, m: Measures): string {
   switch (crime) {
     case "freezing":
-      return `Froze ${times(m.freezes.length)}, ${seconds(m.freezes.reduce((ms, f) => ms + f.to - f.from, 0))} seconds in all`;
+      return `Froze ${times(m.freezes.length)}, ${seconds(m.freezes.reduce((ms, f) => ms + f.ms, 0))} seconds in all`;
     case "packets":
       return `${(m.missing! * 100).toFixed(1)}% of packets missing`;
     case "ambush":
       return `Lag jumped ${times(m.ambushes)}`;
     case "panic":
-      return m.panic!.silent
-        ? "Stopped answering during a download"
-        : `Lag went from ${m.panic!.usual.toFixed(0)} to ${m.panic!.loaded.toFixed(0)} ms during a download`;
+      return m.panic!.silent ? "Stopped answering during a download" : `${lagText(m.panic!)} during a download`;
     case "moods":
       return `Lag changes by ${m.jitter!.toFixed(0)} ms from one answer to the next`;
   }
@@ -50,7 +52,7 @@ export function noteText(s: Sighting): string {
     case "freeze":
       return `Freeze, ${seconds(s.ms)} seconds`;
     case "panic":
-      return `Lag went from ${s.usual.toFixed(0)} to ${s.loaded.toFixed(0)} ms`;
+      return s.silent ? "It stopped answering" : lagText(s);
   }
 }
 

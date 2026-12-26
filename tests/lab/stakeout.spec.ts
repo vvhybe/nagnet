@@ -13,6 +13,12 @@ async function press(page: Page, site: string, name = "Watch my wifi") {
   // the clock starts once the relay has answered
   await expect(page.getByText(/^\d+ of 60 seconds$/)).toBeVisible({ timeout: 10_000 });
 }
+/** Makes the page believe it is out of view, or back in it. */
+const show = (page: Page, state: DocumentVisibilityState) =>
+  page.evaluate((state) => {
+    Object.defineProperty(document, "visibilityState", { value: state, configurable: true });
+    document.dispatchEvent(new Event("visibilitychange"));
+  }, state);
 async function done(page: Page, withinMs = 70_000) {
   await expect(verdict(page)).toHaveText(/GUILTY|SUSPICIOUS|MISTRIAL/, { timeout: withinMs });
   const told = (await page.getByRole("main").innerText()).replace(/\s*\n\s*/g, " | ");
@@ -71,18 +77,13 @@ test("a line that dies halfway still gets its verdict", async ({ page, site, lab
 });
 
 test("a page hidden during the download: it starts over, within the budget", async ({ page, site, lab }) => {
-  const show = (state: string) =>
-    page.evaluate((state) => {
-      Object.defineProperty(document, "visibilityState", { value: state, configurable: true });
-      document.dispatchEvent(new Event("visibilitychange"));
-    }, state);
   await lab.fault({ kind: "slow", mbit: 100 });
   const before = await lab.sent();
   await press(page, site);
   await page.waitForTimeout(27_000);
-  await show("hidden");
+  await show(page, "hidden");
   await page.waitForTimeout(5000);
-  await show("visible");
+  await show(page, "visible");
   const told = await done(page);
   expect(told).not.toContain("Froze");
   expect(told).not.toContain("missing");
@@ -90,6 +91,20 @@ test("a page hidden during the download: it starts over, within the budget", asy
   console.log(`[${test.info().project.name}] sent ${(sent / 1e6).toFixed(0)} MB`);
   expect(sent).toBeGreaterThan(50_000_000);
   expect(sent).toBeLessThan(120_000_000);
+});
+
+test("a phone whose wifi wakes up 2.5 s after its screen: nothing against the line", async ({ page, site, lab }) => {
+  await press(page, site, "Skip the heavy download");
+  await page.waitForTimeout(12_000);
+  await show(page, "hidden");
+  await page.waitForTimeout(500);
+  const asleep = lab.cut(3500);
+  await page.waitForTimeout(1000);
+  await show(page, "visible");
+  await asleep;
+  const told = await done(page);
+  await expect(verdict(page)).toHaveText("NOT GUILTY");
+  expect(told).not.toMatch(/Freeze|Froze|missing/);
 });
 
 test("the heavy download can be skipped", async ({ page, site }) => {

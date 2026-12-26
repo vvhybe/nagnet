@@ -2,18 +2,24 @@ import { epoch, type Clock, type Shot } from "./evidence";
 
 /*
  * Only watched time counts. A hidden page or a sleeping phone can't watch, so the clock stands still until the
- * visitor is back, and a second longer: a phone's wifi wakes up after its screen.
+ * visitor is back and the line answers again: a phone's wifi wakes up after its screen, some later than others.
  */
 
-const SETTLE_MS = 1000;
+const SETTLE_MS = 1000; // at least, after a return
+const GIVEN_MS = 5000; // at most: a line that is silent for longer is not waking up
+const ASK_MS = 50;
 /** How long a packet has to come back before it is missing. */
 export const LOST_MS = 3000;
 
 export type WatchClock = Clock & {
   start(): void;
   watching(): boolean;
-  /** The watched times at which it stopped. */
+  /** The watched times at which it stopped, 0 if it never ran before. */
   pauses(): number[];
+  /** `back` is called on each return; the clock goes on once what it gives holds. */
+  settle(back: () => () => boolean): void;
+  /** Each time the page is out of view, also before the clock went on again. */
+  onHidden(f: () => void): void;
   onPause(f: () => void): void;
   onResume(f: () => void): void;
 };
@@ -25,8 +31,9 @@ export function createClock(
   // where the count stood each time it stopped or went on
   const marks: { at: number; time: number; runs: boolean }[] = [];
   const pauses: number[] = [];
-  const told = { pause: [] as (() => void)[], resume: [] as (() => void)[] };
-  let settling: ReturnType<typeof setTimeout> | undefined;
+  const told = { hidden: [] as (() => void)[], pause: [] as (() => void)[], resume: [] as (() => void)[] };
+  let settling: ReturnType<typeof setInterval> | undefined;
+  let settle: () => () => boolean = () => () => true;
 
   const last = () => marks[marks.length - 1];
   const at = (moment: number) => {
@@ -39,26 +46,36 @@ export function createClock(
 
   page.addEventListener("visibilitychange", () => {
     if (!marks.length) return;
-    clearTimeout(settling);
+    clearInterval(settling);
     if (page.visibilityState === "hidden") {
+      told.hidden.forEach((f) => f());
       if (!last().runs) return;
       run(false);
       pauses.push(last().time);
       told.pause.forEach((f) => f());
     } else {
-      settling = setTimeout(() => {
+      const [since, settled] = [now(), settle()];
+      settling = setInterval(() => {
+        const waited = now() - since;
+        if (waited < SETTLE_MS || (waited < GIVEN_MS && !settled())) return;
+        clearInterval(settling);
         run(true);
         told.resume.forEach((f) => f());
-      }, SETTLE_MS);
+      }, ASK_MS);
     }
   });
 
   return {
     time,
     at,
-    start: () => void run(page.visibilityState !== "hidden"),
+    start() {
+      run(page.visibilityState !== "hidden");
+      if (!last().runs) pauses.push(0);
+    },
     watching: () => !!marks.length && last().runs,
     pauses: () => [...pauses],
+    settle: (back) => void (settle = back),
+    onHidden: (f) => void told.hidden.push(f),
     onPause: (f) => void told.pause.push(f),
     onResume: (f) => void told.resume.push(f),
   };

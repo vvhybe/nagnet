@@ -74,6 +74,65 @@ describe("watched time", () => {
     vi.advanceTimersByTime(5000);
     expect(clock.time()).toBe(0);
   });
+
+  it("goes on once the line answers again: a phone's wifi may wake up seconds after its screen", () => {
+    const { page, show } = fakePage();
+    const clock = createClock(Date.now, page);
+    let answered = false;
+    clock.settle(() => () => answered);
+    clock.start();
+    vi.advanceTimersByTime(10_000);
+    show("hidden");
+    vi.advanceTimersByTime(3000);
+    show("visible");
+    vi.advanceTimersByTime(2400);
+    expect(clock.time()).toBe(10_000);
+    answered = true;
+    vi.advanceTimersByTime(1100);
+    expect(clock.time()).toBeGreaterThanOrEqual(11_000);
+    expect(clock.time()).toBeLessThanOrEqual(11_100);
+  });
+
+  it("goes on after five seconds without an answer: by then it is the line", () => {
+    const { page, show } = fakePage();
+    const clock = createClock(Date.now, page);
+    clock.settle(() => () => false);
+    clock.start();
+    vi.advanceTimersByTime(10_000);
+    show("hidden");
+    show("visible");
+    vi.advanceTimersByTime(4900);
+    expect(clock.watching()).toBe(false);
+    vi.advanceTimersByTime(2100);
+    expect(clock.time()).toBe(12_000);
+  });
+
+  it("asks anew each time the page is back, and tells each time it is gone", () => {
+    const { page, show } = fakePage();
+    const clock = createClock(Date.now, page);
+    const told: string[] = [];
+    clock.settle(() => (told.push("back"), () => false));
+    clock.onHidden(() => told.push("gone"));
+    clock.start();
+    vi.advanceTimersByTime(5000);
+    show("hidden");
+    show("visible");
+    vi.advanceTimersByTime(4000);
+    show("hidden");
+    vi.advanceTimersByTime(20_000);
+    expect(clock.watching()).toBe(false);
+    show("visible");
+    expect(told).toEqual(["gone", "back", "gone", "back"]);
+    expect(clock.pauses()).toEqual([5000]);
+  });
+
+  it("a page hidden before the start is a pause like any other", () => {
+    const { page, show } = fakePage();
+    show("hidden");
+    const clock = createClock(Date.now, page);
+    clock.start();
+    expect(clock.pauses()).toEqual([0]);
+  });
 });
 
 describe("shots across a pause", () => {

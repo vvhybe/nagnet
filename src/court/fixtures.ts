@@ -1,17 +1,22 @@
+import { withoutPauses } from "../witness/clock";
 import type { Evidence, Shot, Span } from "../witness/evidence";
 
 /* Made-up evidence for the court's tests: a perfect line, and ways to spoil it. */
 
 const END = 60_000;
 const shotsOf = (every: number, lag: number, from = 0, to = END): Shot[] =>
-  Array.from({ length: (to - from) / every }, (_, i) => ({ sent: from + i * every, back: from + i * every + lag }));
+  Array.from({ length: Math.ceil((to - from) / every) }, (_, i) => ({
+    sent: from + i * every,
+    back: from + i * every + lag,
+  }));
 
-/** A perfect minute: no download, quiet throughout. */
-export function line({ lag = 20, beatLag = 40, packets = true } = {}): Evidence {
+/** A perfect minute: no download, quiet throughout. `beatsFrom`: when the first request leaves. */
+export function line({ lag = 20, beatLag = 40, beatsFrom = 0, packets = true } = {}): Evidence {
   return {
     packets: packets ? shotsOf(50, lag) : null,
-    beats: shotsOf(250, beatLag),
+    beats: shotsOf(250, beatLag, beatsFrom),
     stalls: [],
+    pauses: [],
     quiet: [{ from: 0, to: END }],
     load: null,
     ended: END,
@@ -61,3 +66,22 @@ export const loaded = (e: Evidence, ms = 8000, mbps = 94): Evidence => ({
   ],
   load: { span: { from: 25_000, to: 25_000 + ms }, bytes: (mbps * 1000 * ms) / 8, mbps },
 });
+
+/** The visitor looks away at `at`: what was on its way is no evidence. */
+export function pause(e: Evidence, at: number): Evidence {
+  const seen = (shots: Shot[]) => withoutPauses(shots, [at]);
+  return { ...e, packets: e.packets && seen(e.packets), beats: seen(e.beats), pauses: [...e.pauses, at] };
+}
+
+/** What was known at `ended`. */
+export function until(e: Evidence, ended: number): Evidence {
+  const seen = (shots: Shot[]) =>
+    shots.filter((s) => s.sent < ended).map((s) => (s.back !== null && s.back > ended ? { ...s, back: null } : s));
+  return {
+    ...e,
+    packets: e.packets && seen(e.packets),
+    beats: seen(e.beats),
+    quiet: e.quiet.filter((q) => q.from < ended).map((q) => ({ from: q.from, to: Math.min(q.to, ended) })),
+    ended,
+  };
+}

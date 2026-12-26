@@ -15,7 +15,7 @@ const fine: Measures = {
 const m = (o: Partial<Measures>): Measures => ({ ...fine, ...o });
 /** `n` freezes of `ms` each. */
 const frozen = (n: number, ms: number) =>
-  Array.from({ length: n }, (_, i) => ({ from: i * 20_000, to: i * 20_000 + ms }));
+  Array.from({ length: n }, (_, i) => ({ from: i * 20_000, to: i * 20_000 + ms, ms }));
 const panic = (rise: number, silent = false) => ({ usual: 20, loaded: 20 + rise, silent });
 
 describe("each charge, on both sides of its limits", () => {
@@ -26,6 +26,11 @@ describe("each charge, on both sides of its limits", () => {
     ["3 freezes", { freezes: frozen(3, 1000) }, [{ crime: "freezing", grade: "serious" }]],
     ["one of 4,999 ms", { freezes: frozen(1, 4999) }, [{ crime: "freezing", grade: "minor" }]],
     ["one of 5,000 ms", { freezes: frozen(1, 5000) }, [{ crime: "freezing", grade: "serious" }]],
+    [
+      "6 s, half of them the phone's",
+      { freezes: [{ from: 0, to: 6000, ms: 3000 }] },
+      [{ crime: "freezing", grade: "minor" }],
+    ],
     ["0.99% missing", { missing: 0.0099 }, []],
     ["1% missing", { missing: 0.01 }, [{ crime: "packets", grade: "minor" }]],
     ["4.99% missing", { missing: 0.0499 }, [{ crime: "packets", grade: "minor" }]],
@@ -43,6 +48,11 @@ describe("each charge, on both sides of its limits", () => {
     ["199 ms more under load", { panic: panic(199) }, [{ crime: "panic", grade: "minor" }]],
     ["200 ms more under load", { panic: panic(200) }, [{ crime: "panic", grade: "serious" }]],
     ["silent under load, whatever the lag", { panic: panic(40, true) }, [{ crime: "panic", grade: "serious" }]],
+    [
+      "silent under load, the lag not judged",
+      { panic: { usual: 20, loaded: null, silent: true } },
+      [{ crime: "panic", grade: "serious" }],
+    ],
     ["nothing judged", { missing: null, jitter: null, panic: null, mbps: null }, []],
   ])("%s", (_, o, charges) => {
     expect(judge(m(o)).charges).toEqual(charges);
@@ -71,7 +81,7 @@ describe("the verdict", () => {
     ["one serious", { missing: 0.08 }, "guilty"],
     ["two serious", { missing: 0.08, jitter: 80 }, "guilty"],
     ["three serious", { missing: 0.08, jitter: 80, ambushes: 12 }, "all-counts"],
-    ["9,999 ms frozen in all", { freezes: [...frozen(1, 5000), { from: 40_000, to: 44_999 }] }, "guilty"],
+    ["9,999 ms frozen in all", { freezes: [...frozen(1, 5000), { from: 40_000, to: 44_999, ms: 4999 }] }, "guilty"],
     ["10,000 ms frozen in all", { freezes: frozen(2, 5000) }, "all-counts"],
   ])("%s", (_, o, verdict) => {
     expect(judge(m(o)).verdict).toBe(verdict);
