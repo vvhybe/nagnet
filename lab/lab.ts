@@ -6,8 +6,8 @@ import type { RelayPass } from "../src/witness/evidence";
 /*
  * A line whose faults are known. A container holds everything the witnesses talk to (serve.mjs), and `tc` spoils its
  * outgoing side only: a packet crosses that side once, on its way down, so the loss set here is the loss a perfect
- * witness reads. Its ports are published on this PC alone, each on whichever is free: Docker without root keeps its
- * network to itself.
+ * witness reads. Its ports are published on this PC alone (or at one address of it, for a phone: phone.ts), each on
+ * whichever is free: Docker without root keeps its network to itself.
  */
 
 export type Fault =
@@ -48,11 +48,11 @@ function rule(f: Fault) {
 export const buildLab = () => docker("build", "-q", "-t", "wifi-lab", fileURLToPath(new URL(".", import.meta.url)));
 
 /** Starts a line of its own under `name`, in place of one left over from a run that was stopped. */
-export async function openLab(name: string): Promise<Lab> {
+export async function openLab(name: string, address = "127.0.0.1"): Promise<Lab> {
   const box = `wifi-lab-${name}`;
   await docker("rm", "-f", box).catch(() => {});
   const ports = ["8080/tcp", "8081/tcp", "3478/udp"];
-  const publish = ports.flatMap((port) => ["-p", `127.0.0.1::${port}`]);
+  const publish = ports.flatMap((port) => ["-p", `${address}::${port}`]);
   await docker("run", "-d", "--rm", "--name", box, "--cap-add", "NET_ADMIN", ...publish, "wifi-lab");
   const [filesAt, beatAt, relayAt] = await Promise.all(ports.map((port) => docker("port", box, port)));
   const [beat, files] = [`http://${beatAt}/beat.txt`, `http://${filesAt}`];
