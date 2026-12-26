@@ -3,6 +3,7 @@ import { APP } from "./app";
 import { judge, type Judgment } from "./court/judge";
 import { measure, type Measures } from "./court/measure";
 import { Frame } from "./frame/Frame";
+import type { Evidence } from "./witness/evidence";
 import { stakeout, WATCH_MS, type Sighting } from "./witness/stakeout";
 import { chargeText, clockText, noteText, usesText, VERDICT } from "./words";
 
@@ -10,6 +11,9 @@ type Case =
   | { step: "start" }
   | { step: "watch"; at: number | null } // null: still calling the relay
   | { step: "verdict"; m: Measures; j: Judgment };
+
+/** The evidence of a watch that broke off: a mistrial. */
+const NOTHING: Evidence = { packets: null, beats: [], stalls: [], pauses: [], quiet: [], load: null, ended: 0 };
 
 const BUTTON = "rounded-md border border-edge px-4 py-2 text-base hover:border-fg";
 
@@ -26,6 +30,9 @@ export function App() {
       heavy,
       onSighting: (s) => setNotes((all) => [...all, s]),
       onTime: (at) => setNow({ step: "watch", at }),
+    }).catch((e: unknown) => {
+      console.error(e);
+      return NOTHING;
     });
     const m = measure(evidence);
     setNow({ step: "verdict", m, j: judge(m) });

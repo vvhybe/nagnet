@@ -16,6 +16,8 @@ export type PacketWitness = {
   stop(): void;
   /** A packet still on its way has `back: null`. */
   shots(): Shot[];
+  /** Tells whether something sent from now on has come back. */
+  nextAnswer(): () => boolean;
   close(): void;
 };
 
@@ -110,6 +112,10 @@ function witness(out: RTCDataChannel, into: RTCDataChannel, clock: () => number,
     },
     stop,
     shots: () => shots.map((shot) => ({ ...shot })),
+    nextAnswer() {
+      const from = shots.length;
+      return () => shots.slice(from).some((shot) => shot.back !== null);
+    },
     close() {
       stop();
       close();

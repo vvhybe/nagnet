@@ -87,8 +87,9 @@ While it watches, the detective's notes come in, one short line per event, with 
  00:29  Lag went from 18 to 640 ms. It panicked.
 ```
 
-**Only watched time counts.** If the page is hidden or the phone sleeps, the clock stops and goes on when the visitor
-comes back; a download cut short this way starts over. The page asks the phone to keep its screen on while it watches.
+**Only watched time counts.** If the page is hidden or the phone sleeps, the clock stops. It goes on when the visitor
+is back and the line answers again, 1 second later at the earliest and 5 at the latest: a phone's wifi wakes up after
+its screen. A download cut short this way starts over. The page asks the phone to keep its screen on while it watches.
 
 ## The two witnesses
 
@@ -103,10 +104,10 @@ arrival: up and down the visitor's connection once, on one clock. A packet that 
 **Light watch.** A web worker asks for a tiny static file 4 times a second, never cached, and times each answer. The
 first answers, which include opening the connection, are thrown away.
 
-**When they disagree.** A freeze is charged only if every witness present saw it. If only the relay went silent, the
-packets of that stretch are left out of the count; if it happens twice, lasts more than 5 seconds, or the relay loses
-most of its packets while the light watch is clean, real packets are dismissed and the light watch finishes alone. Losses scattered through the minute
-do count: that is what hurts games.
+**When they disagree.** A freeze is charged only if every witness present saw it, and only for as long as all did. If only
+the relay went silent, the packets of that stretch are left out of the count; if it happens twice, lasts more than 5
+seconds, or the relay loses most of its packets while the light watch's answers are as fast as ever, real packets are
+dismissed and the light watch finishes alone. Losses scattered through the minute do count: that is what hurts games.
 
 **The light watch alone** judges freezing, ambush and panic only. A web request includes the server's own time: a good
 wired line measured 38 to 58 ms this way against 27 ms by ping. So packets and mood swings are not judged, the card has
@@ -124,7 +125,8 @@ it, on a connection of its own, so it does not queue behind the files.
   judged.
 - An answer that has not come after 3 seconds counts as 3 seconds of lag, so a line that collapses never looks better
   than one that slows down.
-- A second or more with no answer at all is serious panic. It is not also charged as freezing.
+- A second or more with no answer at all is serious panic, even if not a byte of the download came. It is not also
+  charged as freezing.
 - It gives a rough speed, shown as the suspect's alibi. Skipped, there is no alibi line.
 
 ## The charges

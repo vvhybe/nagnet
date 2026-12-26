@@ -17,6 +17,8 @@ export type BeatWitness = {
   every(ms: number): void;
   stop(): void;
   shots(): Shot[];
+  /** Tells whether something sent from now on has been answered. */
+  nextAnswer(): () => boolean;
   close(): void;
 };
 
@@ -34,6 +36,10 @@ export function sendBeats(url: string, clock: Clock): BeatWitness {
     every,
     stop: () => every(0),
     shots: () => shots.slice(WARM_UP).map((shot) => ({ ...shot })),
+    nextAnswer() {
+      const from = shots.length;
+      return () => shots.slice(from).some((shot) => shot.back !== null);
+    },
     close: () => worker.terminate(),
   };
 }

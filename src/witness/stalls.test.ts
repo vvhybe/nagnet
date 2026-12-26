@@ -16,3 +16,6 @@ it("the two clocks may differ: lateness is counted from the least seen", () => {
 it("ticks that weren't even sent mean the whole browser slept", () => {
   expect(stallsIn([tick(0), tick(50), tick(1550), tick(1600)])).toEqual([{ from: 50, to: 1550 }]);
 });
+it("a page left alone for hours has hundreds of thousands of ticks", () => {
+  expect(stallsIn(Array.from({ length: 300_000 }, (_, i) => tick(i * 50)))).toEqual([]);
+});

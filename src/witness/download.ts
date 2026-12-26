@@ -5,10 +5,11 @@ import type { Span } from "./evidence";
  * its width on the way.
  */
 
-/** `span` runs from the first byte to the last. */
-export type Load = { span: Span; bytes: number; mbps: number };
+/** `span` runs from the first byte to the last. `mbps` is null when it was too short to tell. */
+export type Load = { span: Span; bytes: number; mbps: number | null };
 
 const SPEED_UP_MS = 500; // a download takes a moment to reach its speed
+const TELLING_MS = 500; // the first pieces come all at once: over less than this they tell of no speed
 
 /** The most a download may spend, in bytes. Only some browsers tell what connection they are on. */
 export const budget = (connection?: { type?: string; saveData?: boolean }) =>
@@ -58,5 +59,5 @@ export async function download(
   if (!all) return null;
   const from = all.to - all.from >= 3 * SPEED_UP_MS ? (atSpeed as { at: number; bytes: number } | null) : null;
   const ms = all.to - (from?.at ?? all.from);
-  return { span: all, bytes, mbps: ms > 0 ? ((bytes - (from?.bytes ?? 0)) * 8) / 1000 / ms : 0 };
+  return { span: all, bytes, mbps: ms >= TELLING_MS ? ((bytes - (from?.bytes ?? 0)) * 8) / 1000 / ms : null };
 }

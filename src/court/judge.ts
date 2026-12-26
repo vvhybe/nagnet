@@ -30,12 +30,14 @@ const FROZEN_MS = 10_000;
 const grade = (value: number | null, minor: number, serious: number): Grade | null =>
   value === null || value < minor ? null : value < serious ? "minor" : "serious";
 
+const rise = (p: Measures["panic"]) => (p && p.loaded !== null ? p.loaded - p.usual : null);
+
 function grades(m: Measures, longest: number): Record<Crime, Grade | null> {
   return {
     freezing: longest >= LONG_FREEZE_MS ? "serious" : grade(m.freezes.length, 1, 3),
     packets: grade(m.missing, 0.01, 0.05),
     ambush: grade(m.ambushes, 3, 10),
-    panic: m.panic?.silent ? "serious" : grade(m.panic && m.panic.loaded - m.panic.usual, 50, 200),
+    panic: m.panic?.silent ? "serious" : grade(rise(m.panic), 50, 200),
     moods: grade(m.jitter, 20, 50),
   };
 }
@@ -44,7 +46,7 @@ export function judge(m: Measures): Judgment {
   if (m.witnesses === "none")
     return { verdict: "mistrial", charges: [], gaming: "fine", calls: "fine", movies: "fine", far: false };
 
-  const frozen = m.freezes.map((f) => f.to - f.from);
+  const frozen = m.freezes.map((f) => f.ms);
   const [longest, inAll] = [Math.max(0, ...frozen), frozen.reduce((a, b) => a + b, 0)];
   const found = grades(m, longest);
   const of = (wanted: Grade) =>

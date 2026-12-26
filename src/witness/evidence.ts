@@ -24,6 +24,8 @@ export type Evidence = {
   beats: Shot[];
   /** When the page itself was busy. */
   stalls: Span[];
+  /** When the watch stood still: nothing can answer right after. */
+  pauses: number[];
   /** The stretches with no download of ours. */
   quiet: Span[];
   load: Load | null;

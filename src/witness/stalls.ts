@@ -15,7 +15,7 @@ export type Tick = { sent: number; got: number };
 /** The stretches in which the page, or the whole browser, was held up; on the page's clock. */
 export function stallsIn(ticks: Tick[]): Span[] {
   // the two clocks may differ by a little: what counts is the lateness over the least seen
-  const ahead = Math.min(...ticks.map((t) => t.got - t.sent));
+  const ahead = ticks.reduce((least, t) => Math.min(least, t.got - t.sent), Infinity);
   const stalls: Span[] = [];
   ticks.forEach(({ sent, got }, i) => {
     const due = sent + ahead;
