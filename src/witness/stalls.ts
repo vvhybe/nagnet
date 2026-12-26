@@ -1,11 +1,12 @@
 import { epoch, type Clock, type Span } from "./evidence";
+import PulseWorker from "./pulse.worker?worker&inline";
+import { TICK_MS } from "./tick";
 
 /*
  * When the page itself was busy. Packets land on the page's one thread, and a slow phone that holds it up would look
  * like slow wifi. A worker sends a steady tick: one that comes late was held up here, not on the line.
  */
 
-export const TICK_MS = 50;
 const LATE_MS = 30;
 
 /** `sent` is on the worker's clock, `got` on the page's. */
@@ -29,9 +30,8 @@ export function stallsIn(ticks: Tick[]): Span[] {
   return stalls;
 }
 
-/** Loads its worker at once. */
 export function watchStalls(clock: Clock): { spans(): Span[]; close(): void } {
-  const worker = new Worker(new URL("./pulse.worker.ts", import.meta.url), { type: "module" });
+  const worker = new PulseWorker();
   const ticks: Tick[] = [];
   worker.addEventListener("message", ({ data }: MessageEvent<number>) => {
     ticks.push({ sent: data, got: epoch() });

@@ -1,5 +1,6 @@
-import type { Clock, Shot } from "./evidence";
 import type { BeatNote } from "./beats.worker";
+import BeatWorker from "./beats.worker?worker&inline";
+import type { Clock, Shot } from "./evidence";
 
 /*
  * The light watch: a tiny file, asked for four times a second and timed. It works almost anywhere and sees freezes and
@@ -19,9 +20,9 @@ export type BeatWitness = {
   close(): void;
 };
 
-/** Loads its worker at once, so nothing is left to fetch when the watch starts. */
+/** Its worker comes inside the page's own script, so nothing is left to fetch when the watch starts. */
 export function sendBeats(url: string, clock: Clock): BeatWitness {
-  const worker = new Worker(new URL("./beats.worker.ts", import.meta.url), { type: "module" });
+  const worker = new BeatWorker();
   const shots: Shot[] = [];
   worker.addEventListener("message", ({ data }: MessageEvent<BeatNote>) => {
     if ("sent" in data) shots[data.n] = { sent: clock.at(data.sent), back: null };
