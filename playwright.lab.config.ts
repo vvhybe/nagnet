@@ -7,11 +7,18 @@ export default defineConfig({
   globalSetup: "./tests/lab/setup.ts",
   outputDir: "test-results/lab",
   fullyParallel: true,
-  workers: 4,
+  workers: 8,
   timeout: 120_000,
   reporter: "list",
   projects: [
     { name: "chromium", use: { ...devices["Desktop Chrome"] } },
-    { name: "firefox", use: { ...devices["Desktop Firefox"] } },
+    {
+      name: "firefox",
+      use: {
+        ...devices["Desktop Firefox"],
+        // the lab's relay is on this PC, where Firefox won't look for one unless told; the real one is on the internet
+        launchOptions: { firefoxUserPrefs: { "media.peerconnection.ice.loopback": true } },
+      },
+    },
   ],
 });
