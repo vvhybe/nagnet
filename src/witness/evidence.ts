@@ -1,3 +1,5 @@
+import type { Load } from "./download";
+
 /** What the relay asks for: its addresses, and a password that lasts until `until`, in epoch milliseconds. */
 export type RelayPass = { urls: string[]; username: string; credential: string; until: number };
 
@@ -14,3 +16,17 @@ export type Clock = { time(): number; at(epochMs: number): number };
 
 /** The page's own steady clock, counted from 1970 so that workers can share it. */
 export const epoch = () => performance.timeOrigin + performance.now();
+
+/** Everything the witnesses saw, for the court (src/court). */
+export type Evidence = {
+  /** Null: the relay was never reached. */
+  packets: Shot[] | null;
+  beats: Shot[];
+  /** When the page itself was busy. */
+  stalls: Span[];
+  /** The stretches with no download of ours. */
+  quiet: Span[];
+  load: Load | null;
+  /** When the watch was over. */
+  ended: number;
+};
