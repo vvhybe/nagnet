@@ -1,11 +1,11 @@
 import type { AppInfo } from "./frame/Frame";
 
 export const APP: AppInfo = {
-  name: "wifi",
-  line: "Watches your wifi for a minute, then judges it.",
+  name: "speed test",
+  line: "A premium network speed and reliability test.",
   built: "2026-12",
   repo: "https://github.com/vvhybe/wifi",
   original: false,
-  url: "https://wifi.vvhybe.app",
+  url: "https://speed.vvhybe.app",
   icon: "/icon-192.png",
 };
