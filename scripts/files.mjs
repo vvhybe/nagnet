@@ -24,8 +24,10 @@ export function filesOf(folder) {
     const asked = join(root, path.endsWith("/") ? `${path}index.html` : path);
     // /some-page is some-page.html; a folder of that name holds what Next loads when a link is followed
     const file = extname(asked) ? asked : `${asked}.html`;
-    if (!file.startsWith(root + sep) || !existsSync(file) || !statSync(file).isFile())
-      return void res.writeHead(404).end();
+    if (!file.startsWith(root + sep) || !existsSync(file) || !statSync(file).isFile()) {
+      res.writeHead(404, { "content-type": TYPES[".html"] });
+      return void createReadStream(join(root, "404.html")).pipe(res);
+    }
     const cache = path.startsWith("/_next/static/") ? "public, max-age=31536000, immutable" : "no-store";
     res.writeHead(200, { "content-type": TYPES[extname(file)] ?? "application/octet-stream", "cache-control": cache });
     createReadStream(file).pipe(res);

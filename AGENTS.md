@@ -15,3 +15,19 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
 
 <!-- END:nextjs-agent-upgrade -->
+
+## Rules for whoever works on this, people and assistants
+
+- **`src/frame/` is not this app's.** It is the same in every vvhybe app. Change it in `vvhybe/app-template` and fetch it
+  with `pnpm frame`.
+- **The frame dresses the app, it doesn't transform it.** Header, footer, night and paper are vvhybe's. What is in between
+  has a look and a mood of its own, fitting what the app does.
+- **Refined, never sloppy.** No pixel or 8-bit look, no pretend terminal, no emoji as icons. It works on a phone of
+  320 px, with a keyboard, and in both light and dark.
+- **The footer's promise must be true.** Before adding anything that asks another server, or stores something, read
+  "What it asks, and when" in the README, and correct it and `src/app.ts`.
+- **Every page** has one `h1`, a title and description of its own (`metaOf`), and a line in `src/app/sitemap.ts`. The
+  text is there without scripts. A question that people type gets its page in `src/answers/answers.ts`.
+- **No private details** in code, pictures or commit messages: the repositories are public.
+- **Not measured is never shown as zero,** and the jokes never touch the facts.
+- **Before a commit:** `pnpm check && pnpm build && pnpm test`.
