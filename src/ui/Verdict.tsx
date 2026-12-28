@@ -5,8 +5,9 @@ import { report } from "../detective/report";
 import { numbers } from "../detective/quality";
 import { checkRouter, investigate, look, remark, setKind, setLight, type Session, type Step } from "../session";
 import { SITE } from "../site";
-import { cx, mbps, ms, PANEL, plural, Sign, SURE, WEIGHTS } from "./bits";
+import { cx, PANEL, plural, Sign, SURE, WEIGHTS } from "./bits";
 import { Field, Live, Pick, Pill } from "./controls";
+import { Num } from "./Num";
 import { Path } from "./Path";
 
 const DOING: Record<Step, string> = {
@@ -22,7 +23,7 @@ export function Verdict({ s }: { s: Session }) {
   const { where, step } = s;
   return (
     <>
-      <div className={cx(PANEL, "relative overflow-hidden")}>
+      <div className={cx(PANEL, "relative overflow-hidden bg-(--pane)!")}>
         <span className="pointer-events-none absolute inset-0 gridded" aria-hidden />
         <div className="relative p-5 sm:p-7">
           <div className="flex flex-wrap items-start justify-between gap-x-10 gap-y-6">
@@ -75,13 +76,21 @@ function Headline({ s }: { s: Session }) {
       className="min-h-[205px] min-w-0 flex-1 basis-[440px] min-[430px]:min-h-[152px] sm:min-h-[138px]"
       role="status"
     >
-      <p className="max-w-[26ch] font-display text-[clamp(1.75rem,1.2rem+2vw,2.75rem)] leading-[1.08] font-medium tracking-[-0.025em] text-balance has-[[data-long]]:max-w-[34ch] has-[[data-long]]:text-[clamp(1.5rem,1.15rem+1.35vw,2.25rem)] has-[[data-long]]:leading-[1.14]">
+      <p
+        // what is there when the page opens stands still: only news comes in
+        key={title}
+        className={cx(
+          (where || step) && "arrive",
+          "max-w-[26ch] font-display text-[clamp(1.75rem,1.2rem+2vw,2.75rem)] leading-[1.08] font-medium tracking-[-0.025em] text-balance has-[[data-long]]:max-w-[34ch] has-[[data-long]]:text-[clamp(1.5rem,1.15rem+1.35vw,2.25rem)] has-[[data-long]]:leading-[1.14]",
+        )}
+      >
         {title}
         {title.length > 45 && <span data-long hidden />}
       </p>
       {tested && (
         <p className="mt-4 readout text-sm text-signal">
-          {mbps(n.down)} Mbps down, {mbps(n.up)} up, {ms(n.idle)} ms away
+          <Num value={n.down} decimals="speed" /> Mbps down, <Num value={n.up} decimals="speed" /> up,{" "}
+          <Num value={n.idle} /> ms away
         </p>
       )}
       {said && title !== said && <p className="mt-3 max-w-[58ch] text-lg">{said}</p>}
@@ -113,7 +122,7 @@ function Reading({ s }: { s: Session }) {
   return (
     <p className="flex min-h-9.5 items-baseline gap-2 readout text-signal" aria-hidden>
       <span className="font-display text-4xl leading-none font-medium tracking-[-0.02em] tabular-nums lit">
-        {now === undefined ? "--" : mbps(now)}
+        <Num value={now} none="--" decimals="speed" live />
       </span>
       Mbps {way}
     </p>
@@ -191,7 +200,7 @@ function Signal({ s }: { s: Session }) {
       <div className="w-24 shrink-0 readout">
         <p className="text-dim">signal</p>
         <p className={cx("text-base", s.outage ? "text-alarm" : "text-fg")}>
-          {s.outage ? "lost" : now === undefined ? "–" : `${ms(now)} ms`}
+          {s.outage ? "lost" : now === undefined ? "–" : <Num value={now} live suffix=" ms" />}
         </p>
       </div>
       <svg

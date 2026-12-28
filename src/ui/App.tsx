@@ -14,6 +14,7 @@ import { Dressed } from "./Dressed";
 import { Servers, Session as LongSession } from "./Play";
 import { Security } from "./Security";
 import { Findings, Uses } from "./Findings";
+import { Light } from "./Light";
 import { Services, summary } from "./Services";
 import { Speed } from "./Speed";
 import { StatusCards } from "./StatusCards";
@@ -120,23 +121,26 @@ export function App({ ask, first = "speed", answer, more }: Props) {
   return (
     <>
       <Alarm s={s} />
-      <Dressed>
-        <div className="w-full max-w-[1240px] space-y-4 text-base">
-          {ask}
-          <Verdict s={s} />
-          {order.map((part, i) => (
-            <Fragment key={part}>
-              {parts[part]}
-              {i === 0 && answer}
-            </Fragment>
-          ))}
-          <Activity lines={s.lines} show={show} />
-          {more}
-          <p className="pt-1 text-center text-sm text-dim max-md:hidden">
-            Press <Key>r</Key> to investigate, <Key>/</Key> to give an order.
-          </p>
-        </div>
-      </Dressed>
+      <div className="relative isolate">
+        <Light s={s} />
+        <Dressed>
+          <div className="w-full max-w-[1240px] space-y-4 text-base">
+            {ask}
+            <Verdict s={s} />
+            {order.map((part, i) => (
+              <Fragment key={part}>
+                {parts[part]}
+                {i === 0 && answer}
+              </Fragment>
+            ))}
+            <Activity lines={s.lines} show={show} />
+            {more}
+            <p className="pt-1 text-center text-sm text-dim max-md:hidden">
+              Press <Key>r</Key> to investigate, <Key>/</Key> to give an order.
+            </p>
+          </div>
+        </Dressed>
+      </div>
     </>
   );
 }

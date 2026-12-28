@@ -5,6 +5,7 @@ import type { Session } from "../session";
 import { median } from "../speed/math";
 import { moodOf, steadiness, tally, type Minute, type Mood, type Steadiness } from "../watch/steady";
 import { clock, cx, Empty, ms, Out, plural } from "./bits";
+import { Num } from "./Num";
 import { roundUp } from "./FlowChart";
 
 const colour = (v: number) =>
@@ -59,7 +60,9 @@ function Row({
         {name}
         <span className="block text-sm text-dim">{says ? `${where}. ${says}` : where}</span>
       </dt>
-      <dd className={cx("shrink-0 readout text-base", colour)}>{value === null ? "–" : `${ms(value)} ms`}</dd>
+      <dd className={cx("shrink-0 readout text-base", colour)}>
+        <Num value={value} suffix=" ms" />
+      </dd>
     </div>
   );
 }
@@ -81,11 +84,11 @@ export function Session({ s }: { s: Session }) {
   const top = roundUp(Math.max(60, ...shown.map((m) => m.worst ?? 0)));
   const told = steadiness(s.minutes);
   const total = (of: "n" | "lost" | "spikes") => quiet.reduce((sum, m) => sum + m[of], 0);
-  const figures: [string, string, string?][] = [
-    ["usually", `${ms(median(quiet.flatMap((m) => m.median ?? [])))} ms`],
-    ["at worst", quiet.length ? `${ms(Math.max(...quiet.map((m) => m.worst ?? 0)))} ms` : "– ms"],
-    ["no answer", `${total("lost")}`, total("lost") ? "text-alarm" : undefined],
-    ["late", `${total("spikes")}`, total("spikes") ? "text-warning" : undefined],
+  const figures: [name: string, value: number | null, unit?: string, ink?: string][] = [
+    ["usually", median(quiet.flatMap((m) => m.median ?? [])), " ms"],
+    ["at worst", quiet.length ? Math.max(...quiet.map((m) => m.worst ?? 0)) : null, " ms"],
+    ["no answer", total("lost"), "", total("lost") ? "text-alarm" : undefined],
+    ["late", total("spikes"), "", total("spikes") ? "text-warning" : undefined],
   ];
   const said = told ? describe(told) : "The first minute is still running.";
   return (
@@ -111,10 +114,12 @@ export function Session({ s }: { s: Session }) {
         <span>now</span>
       </p>
       <dl className="mt-5 grid grid-cols-2 gap-y-4 sm:grid-cols-4">
-        {figures.map(([name, value, ink]) => (
+        {figures.map(([name, value, unit, ink]) => (
           <div key={name}>
             <dt className="text-sm text-dim">{name}</dt>
-            <dd className={cx("mt-0.5 readout text-base", ink)}>{value}</dd>
+            <dd className={cx("mt-0.5 readout text-base", ink)}>
+              <Num value={value} suffix={unit} />
+            </dd>
           </div>
         ))}
       </dl>

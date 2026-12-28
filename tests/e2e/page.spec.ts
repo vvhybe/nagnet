@@ -1,6 +1,7 @@
+import type { Page } from "@playwright/test";
 import { APP } from "../../src/app";
 import { SITE } from "../../src/site";
-import { HOLE, expect, headline, order, test } from "./internet";
+import { HOLE, expect, figure, headline, order, test } from "./internet";
 
 test("opens in the frame of the vvhybe apps", async ({ home }) => {
   await expect(home.getByRole("heading", { level: 1 })).toHaveText(SITE.title);
@@ -77,6 +78,71 @@ test("a line that dies in the middle of a test is found dead, and nobody is call
   await expect(home.getByRole("log")).not.toContainText("services answered");
 });
 
+test("the light behind the page follows the line", async ({ home, net }) => {
+  const light = home.locator(".light");
+  await expect(light).toHaveAttribute("data-line", "clear");
+  await home.waitForTimeout(3000); // some answers first: silence is only news after them
+  net.gone = true;
+  await expect(light).toHaveAttribute("data-line", "cut", { timeout: 20_000 });
+  net.gone = false;
+  await expect(light).toHaveAttribute("data-line", "clear", { timeout: 20_000 });
+});
+
+/** Counts what is drawn, on what says it is a graphics card. The browser of the tests has none, and gets a picture. */
+const countDrawing = (page: Page) =>
+  page.addInitScript(() => {
+    const gl = WebGL2RenderingContext.prototype;
+    const { drawArrays, getExtension } = gl;
+    Object.assign(window, { drawn: 0 });
+    gl.drawArrays = function (...a) {
+      (window as unknown as { drawn: number }).drawn++;
+      return drawArrays.apply(this, a);
+    };
+    gl.getExtension = function (this: WebGL2RenderingContext, name: string) {
+      return name === "WEBGL_debug_renderer_info" ? null : getExtension.call(this, name);
+    } as typeof gl.getExtension;
+    const { getParameter } = gl;
+    gl.getParameter = function (what) {
+      return what === this.RENDERER ? "A graphics card" : getParameter.call(this, what);
+    };
+  });
+const drawnIn = async (page: Page, ms: number) => {
+  const drawn = () => page.evaluate(() => (window as unknown as { drawn: number }).drawn);
+  const before = await drawn();
+  await page.waitForTimeout(ms);
+  return (await drawn()) - before;
+};
+for (const [who, reducedMotion] of [
+  ["moves", "no-preference"],
+  ["stands still for who asked for less motion", "reduce"],
+] as const)
+  test(`the light ${who}`, async ({ page, net }) => {
+    void net;
+    await countDrawing(page);
+    await page.emulateMedia({ reducedMotion });
+    await page.goto("/");
+    await expect(page.locator(".light[data-line=clear] canvas[data-on]")).toBeAttached({ timeout: 15_000 });
+    await page.waitForTimeout(500);
+    const drawn = await drawnIn(page, 1500);
+    if (reducedMotion === "reduce") expect(drawn).toBe(0);
+    else expect(drawn).toBeGreaterThan(3);
+  });
+
+test("a browser that can't draw the light has a painted one", async ({ page, net }) => {
+  void net;
+  await page.addInitScript(() => {
+    HTMLCanvasElement.prototype.getContext = () => null;
+  });
+  const wrong: string[] = [];
+  page.on("pageerror", (e) => wrong.push(e.message));
+  await page.goto("/");
+  await expect(headline(page)).toHaveText("The line is clear, end to end", { timeout: 15_000 });
+  const light = page.locator(".light");
+  await expect(light.locator("canvas")).not.toHaveAttribute("data-on");
+  expect(await light.evaluate((e) => getComputedStyle(e, "::before").opacity)).toBe("1");
+  expect(wrong).toEqual([]);
+});
+
 test("one lost question doesn't leave a working line accused", async ({ page, net }) => {
   net.silent.add("dns.google");
   await page.goto("/");
@@ -96,7 +162,7 @@ test("measures the line both ways, and calls nothing measured that wasn't", asyn
   await home.getByRole("button", { name: "investigate" }).click();
   await expect(headline(home)).toHaveText("Filling the way down", { timeout: 15_000 });
   await home.getByRole("button", { name: "investigate again" }).waitFor({ timeout: 45_000 });
-  for (const way of ["Download", "Upload"]) expect(Number(await speed(way).first().innerText())).toBeGreaterThan(1);
+  for (const way of ["Download", "Upload"]) expect(await figure(speed(way).first())).toBeGreaterThan(1);
   await expect(home.getByText("Packet loss").locator("../..")).toContainText("not measured");
   await expect(home.getByText("Nothing holds it back").first()).toBeVisible();
 });
@@ -113,7 +179,7 @@ for (const [what, ups, least] of [
     await home.getByRole("button", { name: "investigate" }).click();
     await home.getByRole("button", { name: "investigate again" }).waitFor({ timeout: 45_000 });
     const upload = home.locator("section", { has: home.getByRole("heading", { name: "Upload", exact: true }) });
-    expect(Number(await upload.locator("p span").first().innerText())).toBeGreaterThan(least);
+    expect(await figure(upload)).toBeGreaterThan(least);
   });
 
 test("a service that is down and says so isn't blamed on you", async ({ page, net }) => {

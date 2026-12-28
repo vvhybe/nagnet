@@ -1,4 +1,4 @@
-import { test as base, type BrowserContext, type Page, type Route } from "@playwright/test";
+import { test as base, type BrowserContext, type Locator, type Page, type Route } from "@playwright/test";
 
 /*
  * An internet of our own, so that no test depends on the real one or talks to it. Everything outside the page's own
@@ -149,6 +149,12 @@ export const test = base.extend<{ net: Internet; home: Page }>({
 export { expect } from "@playwright/test";
 
 export const headline = (page: Page) => page.getByRole("status").locator("p").first();
+/** The figure in there, as a screen reader hears it: its digits may still be rolling. */
+export const figure = (where: Locator) =>
+  where
+    .locator("number-flow-react")
+    .first()
+    .evaluate((e) => Number((e as unknown as { _internals: ElementInternals })._internals.ariaLabel));
 export const order = async (page: Page, text: string) => {
   await page.locator("#order").fill(text);
   await page.keyboard.press("Enter");
