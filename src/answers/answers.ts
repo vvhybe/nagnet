@@ -340,13 +340,14 @@ export const ANSWERS: Answer[] = [
         list: [
           "No answer from here, and the company reports trouble: it is them. Make a coffee.",
           "No answer from here, but the company says all is well: something between you and them, like a blocker, a filter or your provider.",
+          "Blocked: the question never left your device. An ad blocker or a filter stopped it, and says nothing about the service.",
           "It answers from here, and the company reports trouble: part of it is broken, and you may not have met that part yet.",
           "Nothing answers at all: it is you. The page then shows where your line breaks.",
         ],
       },
       {
         title: "Why half the internet falls over at once",
-        text: "Because most of it stands on a few companies. When Cloudflare or AWS has a bad morning, shops, games and banks go down together, and each of them looks guilty. That is why those companies have a board of their own here, and why trouble there is shouted from the top of the page.",
+        text: "Because most of it stands on a few companies. When Cloudflare or AWS has a bad morning, shops, games and banks go down together, and each of them looks guilty. That is why the internet providers and data centres come first here, and why trouble there is shouted from the top of the page.",
       },
       {
         title: "What a status page won't tell you",

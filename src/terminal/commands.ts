@@ -4,7 +4,7 @@ import { isHome } from "../clues/router";
 import { report } from "../detective/report";
 import { alerts, askAround, checkRouter, clearLines, current, investigate, look, say } from "../session";
 import { SITE } from "../site";
-import { SERVICES } from "../status/sources";
+import { COMPANIES } from "../status/sources";
 import { lasted } from "../watch/line";
 
 /*
@@ -89,19 +89,29 @@ export const COMMANDS: Record<string, Command> = {
     },
   },
   status: {
-    use: "status [service]",
+    use: "status [company or kind]",
     what: "what a company says of itself, all of them without a name",
     async run(words) {
       const asked = words.join(" ").toLowerCase();
-      const known = SERVICES.filter((s) => !asked || s.name.toLowerCase() === asked);
-      if (!known.length) return say(`Services it knows: ${SERVICES.map((s) => s.name).join(", ")}.`, "warn");
+      const is = (name: string) => name.toLowerCase() === asked;
+      // by the company, by a kind of them, by one of its apps, or by what its page is called
+      const known = COMPANIES.filter(
+        (c) => !asked || [c.name, c.group, ...[...c.apps, ...c.boards].map((x) => x.name)].some(is),
+      );
+      if (!known.length) return say(`Companies it knows: ${COMPANIES.map((c) => c.name).join(", ")}.`, "warn");
       await askAround();
       const { official } = current().case;
-      for (const { name, read, page } of known) {
-        const o = official?.[name];
-        const said = o ? o.says : read ? "couldn't be read" : page ? `ask ${page}` : "publishes nothing to read";
-        say(`${name}: ${said}`, !o ? "plain" : o.health === "ok" ? "good" : "warn");
-        if (asked) o?.incidents.forEach((i) => say(`${new Date(i.since).toLocaleString()}: ${i.title}`));
+      for (const { name, boards } of known) {
+        if (!boards.length) say(`${name}: publishes nothing to read`);
+        for (const { name, read, page } of boards) {
+          const o = official?.[name];
+          say(
+            `${name}: ${o ? o.says : read ? "couldn't be read" : `ask ${page}`}`,
+            !o ? "plain" : o.health === "ok" ? "good" : "warn",
+          );
+          if (asked)
+            o?.incidents.forEach((i) => say(`${i.since ? `${new Date(i.since).toLocaleString()}: ` : ""}${i.title}`));
+        }
       }
     },
   },

@@ -1,4 +1,15 @@
-import { readApple, readAws, readAzure, readFastly, readMicrosoft, readPlaystation, type Official } from "./read.ts";
+import {
+  readApple,
+  readAws,
+  readAzure,
+  readDeepseek,
+  readFastly,
+  readMicrosoft,
+  readPlaystation,
+  readStatuspage,
+  readXai,
+  type Official,
+} from "./read.ts";
 
 /*
  * The feeds that companies publish but don't let other pages read. The function in functions/status asks for them on
@@ -11,15 +22,23 @@ const get = async (url: string) => {
   return res;
 };
 
+const text = async (url: string) => (await get(url)).text();
+const json = async (url: string) => (await get(url)).json() as Promise<unknown>;
+
+const APPLE = "https://www.apple.com/support/systemstatus/data";
+const MICROSOFT = "https://status.cloud.microsoft/api/posts";
 const RELAYED: Record<string, () => Promise<Official>> = {
-  apple: async () =>
-    readApple(await (await get("https://www.apple.com/support/systemstatus/data/system_status_en_US.js")).text()),
-  playstation: async () =>
-    readPlaystation(await (await get("https://status.playstation.com/data/statuses/region/SCEA.json")).json()),
-  microsoft: async () => readMicrosoft(await (await get("https://status.cloud.microsoft/api/posts/mac")).json()),
-  azure: async () => readAzure(await (await get("https://azure.status.microsoft/en-us/status/feed/")).text()),
+  apple: async () => readApple(await text(`${APPLE}/system_status_en_US.js`)),
+  "apple-developers": async () => readApple(await text(`${APPLE}/developer/system_status_en_US.js`)),
+  playstation: async () => readPlaystation(await json("https://status.playstation.com/data/statuses/region/SCEA.json")),
+  microsoft: async () =>
+    readMicrosoft(...(await Promise.all([json(`${MICROSOFT}/mac`), json(`${MICROSOFT}/m365Consumer`)]))),
+  azure: async () => readAzure(await text("https://azure.status.microsoft/en-us/status/feed/")),
+  mistral: async () => readStatuspage(await json("https://status.mistral.ai/api/v2/summary.json")),
+  xai: async () => readXai(await text("https://status.x.ai/feed.xml")),
+  deepseek: async () => readDeepseek(await text("https://status.deepseek.com/history.rss")),
   // this one is open to pages, but far too long for a phone that pays by the megabyte
-  fastly: async () => readFastly(await (await get("https://www.fastlystatus.com/rss")).text(), Date.now()),
+  fastly: async () => readFastly(await text("https://www.fastlystatus.com/rss"), Date.now()),
   aws: async () => {
     const bytes = await (await get("https://health.aws.amazon.com/public/currentevents")).arrayBuffer();
     // sent as UTF-16, which nobody expects of JSON
