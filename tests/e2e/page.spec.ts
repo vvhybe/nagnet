@@ -128,6 +128,18 @@ for (const [who, reducedMotion] of [
     else expect(drawn).toBeGreaterThan(3);
   });
 
+test("a light that stands still costs a speed test nothing", async ({ page, net }) => {
+  void net;
+  await countDrawing(page);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  await expect(page.locator(".light[data-line=clear] canvas[data-on]")).toBeAttached({ timeout: 15_000 });
+  await page.getByRole("button", { name: "investigate" }).click();
+  await expect(headline(page)).toHaveText("Filling the way down", { timeout: 15_000 });
+  await page.waitForTimeout(500);
+  expect(await drawnIn(page, 1500)).toBe(0);
+});
+
 test("a browser that can't draw the light has a painted one", async ({ page, net }) => {
   void net;
   await page.addInitScript(() => {

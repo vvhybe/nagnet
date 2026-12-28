@@ -301,7 +301,9 @@ export function shine(canvas: HTMLCanvasElement, first: Glow): Rays | null {
 
   return {
     glow(next) {
-      const same = (Object.keys(next) as (keyof Glow)[]).every((k) => next[k] === goal[k]);
+      // a picture shows no pace: in a test that changes all the time, and drawing would cost what is being measured
+      const unseen = (k: keyof Glow) => !moves() && (k === "rush" || k === "speed");
+      const same = (Object.keys(next) as (keyof Glow)[]).every((k) => next[k] === goal[k] || unseen(k));
       goal = next;
       if (!same) stay();
     },
