@@ -337,7 +337,12 @@ export function summary(c: Case): string {
       : "Everyone who was asked answers from here.",
     blocked.length ? `${plural(blocked.length, "service")} couldn't be asked: something on your side blocks them.` : "",
     large.length ? `Large trouble at ${few(large)}.` : "",
-    small.length ? `Something small at ${few(small)}.` : large.length ? "" : "No company reports trouble.",
+    small.length ? `Something small at ${few(small)}.` : "",
+    large.length || small.length
+      ? ""
+      : Object.values(c.official).some(Boolean)
+        ? "No company reports trouble."
+        : "No company could be asked how it is.",
   ]
     .filter(Boolean)
     .join(" ");
