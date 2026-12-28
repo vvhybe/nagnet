@@ -1,9 +1,13 @@
 # generated, or not ours to format
 pnpm-lock.yaml
 dist/
+.next/
+next-env.d.ts
+src/world/data.ts
 test-results/
 playwright-report/
 .superpowers/
+.remember/
 
 # prose keeps its own line breaks and tables
 *.md

@@ -173,3 +173,21 @@ function panicOf(e: Evidence, shots: Shot[], usual: number | null, silent: boole
   const loaded = lags.length >= LOAD_NEEDED.shots ? median(lags) : null;
   return loaded === null && !silent ? null : { usual, loaded, silent };
 }
+
+/**
+ * What is left of the freezes when something else did get through. Under a speed test the small questions can drown in
+ * the test's own traffic on a slow line; the line is only frozen while the traffic stands still too. `signs`: when
+ * anything arrived.
+ */
+export function stillFrozen(freezes: Freeze[], signs: number[]): Freeze[] {
+  const all = [...signs].sort((a, b) => a - b);
+  return freezes.flatMap((f) => {
+    const marks = [f.from, ...all.filter((at) => at > f.from && at < f.to), f.to];
+    const [from, to] = marks
+      .slice(1)
+      .map((at, i) => [marks[i], at])
+      .reduce((a, b) => (b[1] - b[0] > a[1] - a[0] ? b : a));
+    const ms = Math.min(f.ms, to - from);
+    return ms >= FREEZE_MS ? [{ from, to, ms }] : [];
+  });
+}
