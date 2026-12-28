@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { cut, hold, line, lose, loaded, pause, slow, until } from "./fixtures";
-import { judge } from "./judge";
-import { measure } from "./measure";
+import { measure, stillFrozen } from "./measure";
 
 describe("a quiet line", () => {
   it("has nothing against it", () => {
@@ -125,7 +124,6 @@ describe("a relay that fails while the web works", () => {
     expect(m).toMatchObject({ witnesses: "beats", missing: null });
     expect(m.freezes).toHaveLength(1);
     expect(m.freezes[0].ms).toBeLessThan(web[1] - web[0] + 300);
-    expect(judge(m).verdict).toBe("suspicious");
   });
 
   const mostLost = lose(line(), (i) => i % 5 < 3);
@@ -236,7 +234,6 @@ describe("panic", () => {
     const m = measure({ ...e, load: span && { span, bytes: 1e6, mbps: 90 } });
     expect(m.panic?.silent).toBe(true);
     expect(m.freezes).toEqual([]);
-    expect(judge(m)).toMatchObject({ verdict: "guilty", charges: [{ crime: "panic", grade: "serious" }] });
   });
   it("no byte of the download on a line that works: nothing to judge", () => {
     expect(measure({ ...loaded(line()), load: null })).toMatchObject({ panic: null, freezes: [], mbps: null });
@@ -282,5 +279,21 @@ it("no relay and hardly an answer: no witness", () => {
     jitter: null,
     panic: null,
     mbps: null,
+  });
+});
+
+describe("a freeze during the speed test", () => {
+  const freeze = { from: 1000, to: 4000, ms: 2900 };
+  it("stands when nothing else arrived either", () => {
+    expect(stillFrozen([freeze], [900, 4100])).toEqual([freeze]);
+  });
+  it("falls when the test's own bytes kept coming: the line was busy, not frozen", () => {
+    expect(stillFrozen([freeze], [1400, 2100, 2900, 3600])).toEqual([]);
+  });
+  it("shrinks to the longest stretch without a sign of life", () => {
+    expect(stillFrozen([freeze], [1200, 1500, 3900])).toEqual([{ from: 1500, to: 3900, ms: 2400 }]);
+  });
+  it("never answers for more than it did before", () => {
+    expect(stillFrozen([{ from: 0, to: 5000, ms: 1500 }], [])).toEqual([{ from: 0, to: 5000, ms: 1500 }]);
   });
 });

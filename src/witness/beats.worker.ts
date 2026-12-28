@@ -1,4 +1,5 @@
 import { epoch } from "./evidence";
+import { READY } from "./orders";
 
 export type BeatOrder = { url: string; every: number }; // every 0 ms: stop
 export type BeatNote = { n: number; sent: number } | { n: number; back: number };
@@ -17,9 +18,11 @@ async function ask(url: string) {
   open++;
   note({ n: mine, sent: epoch() });
   try {
-    const res = await fetch(url, { cache: "no-store", signal: AbortSignal.timeout(GIVE_UP_MS) });
-    // the file holds a 1; anything else is someone else's answer, like a hotel's login page
-    if (res.ok && (await res.text()).trim() === "1") note({ n: mine, back: epoch() });
+    const signal = AbortSignal.timeout(GIVE_UP_MS);
+    const res = await fetch(url, { cache: "no-store", referrerPolicy: "no-referrer", signal });
+    // the file holds a 1, and Cloudflare names its data centre; the rest is someone else's answer, like a login page
+    const text = res.ok ? (await res.text()).trim() : "";
+    if (text === "1" || /^colo=/m.test(text)) note({ n: mine, back: epoch() });
   } catch {
     // no answer: `back` stays null
   }
@@ -30,3 +33,4 @@ self.addEventListener("message", ({ data }: MessageEvent<BeatOrder>) => {
   clearInterval(timer);
   if (data.every) timer = setInterval(ask, data.every, data.url);
 });
+self.postMessage(READY);

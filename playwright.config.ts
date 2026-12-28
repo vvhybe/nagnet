@@ -5,7 +5,6 @@ const remote = process.env.PLAYWRIGHT_BASE_URL;
 const local = "http://localhost:4180";
 
 export default defineConfig({
-  testDir: "tests/e2e",
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
@@ -16,6 +15,10 @@ export default defineConfig({
     colorScheme: "dark",
     trace: "on-first-retry",
   },
-  projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"], colorScheme: "dark" } }],
+  projects: [
+    { name: "chromium", testDir: "tests/e2e", use: { ...devices["Desktop Chrome"], colorScheme: "dark" } },
+    // on the real internet: pnpm knocks
+    ...(process.env.LIVE ? [{ name: "live", testDir: "tests/live", use: { ...devices["Desktop Chrome"] } }] : []),
+  ],
   webServer: remote ? undefined : { command: "pnpm preview", url: local, reuseExistingServer: !process.env.CI },
 });
