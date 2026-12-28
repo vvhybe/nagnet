@@ -1,14 +1,255 @@
 @import "tailwindcss";
+@import "@fontsource-variable/funnel-display";
+/* the technical face: readouts, addresses, the console */
+@import "@fontsource-variable/martian-mono/wdth.css";
 /* the ground every vvhybe app stands on */
 @import "../frame/theme.css";
 
-/* This app's own colours, type and motion go here. The frame dresses the app; it doesn't decide what it looks like. */
+/*
+ * The frame around it is vvhybe's, and so is the light: the signal, in vvhybe's ink. It glows at night, and on paper it
+ * is a blueprint. The other colours are warning lights, and mean one thing each, everywhere: how bad it is.
+ */
+@theme {
+  --color-signal: var(--signal);
+  --color-alarm: var(--critical);
+  --color-alert: var(--alert);
+  --color-warning: var(--warning);
+  --color-info: var(--info);
+  --color-ok: var(--ok);
+  --color-panel: var(--panel);
+
+  --font-display: "Funnel Display Variable", "Funnel Sans Variable", ui-sans-serif, sans-serif;
+  --font-mono: "Martian Mono Variable", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+
+  --text-xs: 0.75rem;
+  --text-sm: 0.8125rem;
+  --text-base: 0.9375rem;
+  --text-lg: 1.0625rem;
+
+  --ease-snap: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+:root {
+  --signal: #4a7cff;
+  --critical: #ff4b3e;
+  --critical-fill: #ff3b2f;
+  --alert: #ff9330;
+  --warning: #ffd230;
+  --info: #5b8aff;
+  --info-fill: #2456e6;
+  --ok: #37d67a;
+  --on-critical: #070708;
+  --panel: #0d0d0f;
+  --glow: 1;
+}
+@media (prefers-color-scheme: light) {
+  :root {
+    --signal: #1150e3;
+    --critical: #c4271d;
+    --critical-fill: #d3281c;
+    --alert: #a84300;
+    --warning: #765800;
+    --info: #1150e3;
+    --info-fill: #1150e3;
+    --ok: #0a7440;
+    --on-critical: #fff;
+    --panel: #f7f5ef;
+    --glow: 0;
+  }
+}
 
 @layer base {
-  /* night, or paper: on html too, for what shows when a phone pulls the page past its end */
-  html,
+  html {
+    accent-color: var(--signal);
+    scrollbar-color: var(--edge) var(--bg);
+  }
   body {
     background: var(--color-bg);
     color: var(--color-fg);
+    -webkit-font-smoothing: antialiased;
+  }
+  ::selection {
+    background: #1150e3;
+    color: #fff;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-signal);
+    outline-offset: 3px;
+  }
+  button:not(:disabled),
+  summary {
+    cursor: pointer;
+  }
+  summary {
+    list-style: none;
+  }
+  summary::-webkit-details-marker {
+    display: none;
+  }
+}
+
+/* small and narrow: a readout, not a paragraph */
+@utility readout {
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  font-stretch: 87.5%;
+  line-height: 1.5;
+}
+/* what is lit */
+@utility lit {
+  filter: drop-shadow(0 0 calc(var(--glow) * 5px) color-mix(in oklab, currentColor 75%, transparent));
+}
+/* measuring paper, fading out towards the edges */
+@utility gridded {
+  background-image:
+    linear-gradient(color-mix(in oklab, var(--color-fg) 5%, transparent) 1px, transparent 1px),
+    linear-gradient(90deg, color-mix(in oklab, var(--color-fg) 5%, transparent) 1px, transparent 1px);
+  background-size: 28px 28px;
+  mask-image: radial-gradient(75% 90% at 50% 55%, #000 30%, transparent);
+}
+
+/*
+ * How bad it is: --ink writes on the ground, --fill is a lit window, and --on writes on that. A light has a shape of
+ * its own too (src/ui/bits.tsx), for whoever can't tell the colours apart.
+ */
+.level-critical {
+  --ink: var(--critical);
+  --fill: var(--critical-fill);
+  --on: var(--on-critical);
+}
+.level-alert {
+  --ink: var(--alert);
+  --fill: #ff8a1f;
+  --on: #070708;
+}
+.level-warning {
+  --ink: var(--warning);
+  --fill: #ffcb1f;
+  --on: #070708;
+}
+.level-info {
+  --ink: var(--info);
+  --fill: var(--info-fill);
+  --on: #fff;
+}
+.level-ok {
+  --ink: var(--ok);
+  --fill: var(--ok);
+  --on: #070708;
+}
+/* nobody has seen this one yet: once a second, far below what could harm anyone */
+.beacon {
+  animation: beacon 1s steps(1) infinite;
+}
+@keyframes beacon {
+  50% {
+    opacity: 0.15;
+  }
+}
+
+/* ---- the line (src/ui/Path.tsx) */
+
+.ride {
+  position: absolute;
+  top: 0;
+  left: 0;
+  offset-path: var(--way);
+  offset-anchor: center;
+  color: var(--color-signal);
+}
+/* one question of the watch, on its way */
+.pulse {
+  width: 44px;
+  height: 4px;
+  border-radius: 4px;
+  background: linear-gradient(90deg, transparent, var(--color-signal) 70%, var(--color-fg));
+  box-shadow: 0 0 calc(var(--glow) * 12px) color-mix(in oklab, var(--color-signal) 70%, transparent);
+  animation: ride 0.95s linear both;
+}
+/* the line kept full */
+.bit {
+  offset-rotate: 0deg;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1;
+  text-shadow: 0 0 calc(var(--glow) * 8px) currentColor;
+  animation: ride var(--time) linear var(--late) infinite;
+}
+.bit-back {
+  animation-direction: reverse;
+}
+@keyframes ride {
+  0% {
+    offset-distance: 0%;
+    opacity: 0;
+  }
+  4%,
+  96% {
+    opacity: var(--lit, 1);
+  }
+  100% {
+    offset-distance: 100%;
+    opacity: 0;
+  }
+}
+
+/* four corners that close on what is being looked at */
+.lock {
+  --arm: 11px;
+  --line: 2px;
+  position: absolute;
+  z-index: 20;
+  color: var(--color-signal);
+  background:
+    linear-gradient(currentColor 0 0) 0 0 / var(--arm) var(--line),
+    linear-gradient(currentColor 0 0) 0 0 / var(--line) var(--arm),
+    linear-gradient(currentColor 0 0) 100% 0 / var(--arm) var(--line),
+    linear-gradient(currentColor 0 0) 100% 0 / var(--line) var(--arm),
+    linear-gradient(currentColor 0 0) 0 100% / var(--arm) var(--line),
+    linear-gradient(currentColor 0 0) 0 100% / var(--line) var(--arm),
+    linear-gradient(currentColor 0 0) 100% 100% / var(--arm) var(--line),
+    linear-gradient(currentColor 0 0) 100% 100% / var(--line) var(--arm);
+  background-repeat: no-repeat;
+  pointer-events: none;
+  transition:
+    translate 300ms cubic-bezier(0.77, 0, 0.175, 1),
+    color 200ms ease;
+}
+.lock-on {
+  color: var(--color-alarm);
+  animation: lock 420ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+@keyframes lock {
+  from {
+    scale: 1.7;
+    opacity: 0;
+  }
+}
+
+/* what is happening now breathes, slowly */
+.live {
+  animation: live 1.6s ease-in-out infinite;
+}
+@keyframes live {
+  50% {
+    opacity: 0.25;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pulse {
+    display: none;
+  }
+  .bit {
+    animation-play-state: paused;
+  }
+  .live,
+  .beacon,
+  .lock-on {
+    animation: none;
+  }
+  .lock {
+    transition: none;
   }
 }

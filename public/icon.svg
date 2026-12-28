@@ -1,4 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">
   <rect width="48" height="48" rx="10" fill="#070708" />
-  <path d="M16 24h16M24 16v16" fill="none" stroke="#ecebe6" stroke-width="5" stroke-linecap="round" />
+  <g fill="none" stroke-width="5" stroke-linecap="round">
+    <ellipse cx="20.5" cy="20" rx="9" ry="11.5" stroke="#ecebe6" />
+    <path d="M31.6 32.2 37.6 37.8" stroke="#4a7cff" />
+  </g>
 </svg>
