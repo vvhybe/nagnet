@@ -20,7 +20,8 @@ import { testSpeed } from "./speed/run";
 import type { Phase, SpeedNote } from "./speed/speed.worker";
 import { alertsNow, type Alert } from "./status/alerts";
 import { keepSeen, readSeen } from "./status/seen";
-import { readGithubPast, readOfficials, SERVICES, type Officials, type Record90 } from "./status/sources";
+import { lookNearby } from "./status/nearby";
+import { BOARDS, readGithubPast, readOfficials, type Officials, type Record90 } from "./status/sources";
 import { keepHistory, NOTHING, readHistory, type History } from "./watch/history";
 import { minuteOf, steadiness, type Minute } from "./watch/steady";
 import { follow, isOut, lasted, silentSince, type Outage } from "./watch/line";
@@ -203,7 +204,10 @@ function again() {
 }
 
 /** Learns who the internet thinks this is. */
-async function meet() {
+let meeting: Promise<void> | null = null;
+const meet = (): Promise<void> => (meeting ??= meetNow().finally(() => (meeting = null)));
+
+async function meetNow() {
   const who = await identify();
   if (!who) return;
   learn({ who });
@@ -238,12 +242,12 @@ let known: Set<string> | null = null;
 async function askAroundNow() {
   const first = early;
   early = null;
-  const knocks = callServices().then((services) => learn({ services }));
+  const others = [callServices().then((services) => learn({ services })), lookAroundHere()];
   const official = await (first ?? hearOfficials());
   learn({ official });
-  await knocks;
+  await Promise.all(others);
   set({ officialAt: Date.now() });
-  const now = alertsNow({ official, companies: SERVICES }).filter((a) => a.level !== "info");
+  const now = alertsNow({ official, boards: BOARDS, nearby: state.case.nearby }).filter((a) => a.level !== "info");
   const news = now.filter((a) => !known?.has(a.id));
   for (const a of news) say(`${a.who}, officially: ${a.title}.`, a.level === "warning" ? "warn" : "bad");
   if (!known && !news.length) say("No company reports trouble on its status page.", "good");
@@ -252,11 +256,19 @@ async function askAroundNow() {
   if (github) set({ github: await readGithubPast(github.parts.map((p) => p.id)) });
 }
 
+/** The visitor's own provider and country, as seen from outside. */
+async function lookAroundHere() {
+  await meeting; // both are only known once it is known who the visitor is
+  const { who } = state.case;
+  if (who) learn({ nearby: await lookNearby(who.asn, who.country) });
+}
+
 /** Everything that is wrong now: first the visitor's own line, then what the companies report. */
 export function alerts({ case: c, where, outage, safety: { browser } }: Session): Alert[] {
   const all = alertsNow({
     official: c.official,
-    companies: SERVICES,
+    boards: BOARDS,
+    nearby: c.nearby,
     colo: c.who?.colo,
     line: where?.at ? { title: where.title, since: outage?.from ?? 0, out: isOut(where.kind) } : null,
   });
@@ -336,8 +348,11 @@ export async function investigate() {
     const [world] = await Promise.all([callWorld(), askAround()]);
     learn({ world });
     const services = state.case.services!;
-    const count = services.filter((s) => s.ok).length;
-    say(`${count} of ${services.length} services answered.`, count === services.length ? "good" : "warn");
+    const asked = services.filter((s) => !s.blocked);
+    const count = asked.filter((s) => s.ok).length;
+    say(`${count} of ${asked.length} services answered.`, count === asked.length ? "good" : "warn");
+    if (asked.length < services.length)
+      say(`${services.length - asked.length} were never asked: something on this side blocks them.`);
     const odd = state.findings.filter((f) => f.weight === "bad" || f.weight === "warn");
     say(
       odd.length
@@ -547,14 +562,14 @@ export function setLight(light: boolean) {
   set({ light });
 }
 
-let begun = false;
-/** Once per tab: the cheap questions, the watch, and keeping the page for a day without internet. */
 /**
  * The few questions that follow the line leave first. Some thirty status pages asked in the same instant crowd them
  * out on a busy line, and a line that only answers late looks dead.
  */
 const HEAD_START_MS = 400;
 
+let begun = false;
+/** Once per tab: the cheap questions, the watch, and keeping the page for a day without internet. */
 export function begin() {
   if (begun) return;
   begun = true;

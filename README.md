@@ -15,10 +15,13 @@ It is also rude. He has read your numbers. There is a "be nice" button.
   cities where they are hosted, jitter, UDP and freezes.
 - **Long sessions.** One question a second for as long as the page is open, minute by minute, so that after a lost
   match you know whether it was the line.
-- **What the internet runs on.** Cloudflare, AWS, Google Cloud, Azure, Akamai, Fastly and six more, from their own
-  status pages. Trouble goes to a bar at the very top, as info, warning, alert or critical, until you have seen it.
-- **Is it you, or is it them?** 29 daily services: whether each answers from where you are, beside what the company
-  says of itself. GitHub and Cloudflare have a panel of their own.
+- **Is it you, or is it them?** Some forty companies by what they are for: internet providers, data centres, AI, work,
+  play. Each is one row, however many apps and status pages it has: whether it answers from where you are, beside what
+  it says of itself. What fails on the spot was blocked in your own browser or network, and accuses nobody.
+- **Your provider and your country**, measured from outside by Georgia Tech's IODA, since providers publish nothing a
+  page could read.
+- **An alarm.** Trouble goes to a bar at the very top, as info, warning, alert or critical, until you have seen it.
+  GitHub and Cloudflare have a panel of their own.
 - **How exposed you are.** Known holes in your browser and your router model, the ones attackers use at the moment,
   and what is open at your address when seen from outside.
 - **Private Relay.** Whether you are behind Apple's, and whether this network lets it through.

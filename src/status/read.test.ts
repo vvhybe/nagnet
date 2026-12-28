@@ -1,10 +1,12 @@
 import { describe, expect, it } from "vitest";
 import {
   coloOf,
+  onlyOf,
   readApple,
   readAws,
   readAzure,
   readCloudflare,
+  readDeepseek,
   readFastly,
   readGoogle,
   readIncidents,
@@ -15,6 +17,7 @@ import {
   readStatusIo,
   readStatuspage,
   readUptime,
+  readXai,
   readXbox,
 } from "./read";
 
@@ -152,6 +155,10 @@ describe("the others", () => {
     const home = "https://www.google.com/appsstatus/dashboard/";
     expect(readGoogle([news, { ...real, end: "2026-12-17T00:00:00+00:00" }], home).health).toBe("ok");
     expect(readGoogle([real], home)).toMatchObject({ health: "outage", says: "Gmail: Delays in delivery" });
+    // one list for everything: Gemini is only told of what touches it
+    expect(readGoogle([real], home, /^gemini/i).health).toBe("ok");
+    const both = { ...real, affected_products: [{ title: "Gmail" }, { title: "Gemini" }] };
+    expect(readGoogle([both], home, /^gemini/i).health).toBe("outage");
   });
   it("Meta: by the parts asked for", () => {
     const org = (id: string, status: string) => ({
@@ -208,13 +215,75 @@ describe("the others", () => {
     expect(readAws([event])).toMatchObject({ health: "trouble", says: "Trouble in UAE" });
     expect(readAws([]).health).toBe("ok");
   });
-  it("Microsoft", () => {
-    expect(readMicrosoft({ Status: "Available", Title: "" }).health).toBe("ok");
-    expect(readMicrosoft({ Status: "Down", Title: "Can't sign in" })).toMatchObject({
-      health: "trouble",
-      says: "Can't sign in",
+  describe("Microsoft", () => {
+    const work = { Status: "Available", Title: "" };
+    const home = (status = "Operational", title = "") => [
+      { ServiceDisplayName: "Microsoft Copilot", Status: "Operational", Title: "" },
+      {
+        ServiceDisplayName: "Microsoft Teams Free",
+        Status: status,
+        Title: title,
+        AuthoredDateTime: "2026-12-28T10:00:00+00:00",
+      },
+      { ServiceDisplayName: "Microsoft 365 (Consumer)", Status: "Unknown", Title: "" },
+    ];
+    it("puts what companies pay for and what people use at home in one word", () => {
+      const all = readMicrosoft(work, home());
+      expect(all).toMatchObject({ health: "ok", says: "No widespread issue", incidents: [] });
+      // what it doesn't know of isn't called well
+      expect(all.parts.map((p) => p.name)).toEqual(["Copilot", "Teams"]);
+      expect(readMicrosoft({ Status: "Down", Title: "Can't sign in" }, home())).toMatchObject({
+        health: "trouble",
+        says: "Can't sign in",
+      });
     });
-    expect(() => readMicrosoft({})).toThrow();
+    it("one app in trouble is named, and the others are left alone", () => {
+      const all = readMicrosoft(work, home("Service degradation", "Calls drop"));
+      expect(all.incidents).toMatchObject([
+        { title: "Teams: Calls drop", level: "warning", since: Date.UTC(2026, 11, 28, 10) },
+      ]);
+      expect(onlyOf(all, "Teams")).toMatchObject({ health: "trouble", says: "Teams: Calls drop" });
+      expect(onlyOf(all, "Copilot")).toMatchObject({ health: "ok", incidents: [] });
+      expect(() => onlyOf(all, "Clippy")).toThrow();
+    });
+    it("no answer isn't a good one", () => {
+      expect(() => readMicrosoft({}, home())).toThrow();
+      expect(() => readMicrosoft(work, [])).toThrow();
+    });
+  });
+  it("xAI: one trouble in many places is one trouble", () => {
+    const post = (where: string, id: string, state: string, severity: string) =>
+      `<item><title>[${where}] Slow answers</title><link>https://status.x.ai/${id}</link><guid isPermaLink="false">${id}</guid>
+      <description><![CDATA[<h3>Status: ${state}</h3><p>Severity: ${severity}</p><hr />]]></description>
+      <pubDate>Mon, 28 Dec 2026 12:00:00 GMT</pubDate></item>`;
+    const feed = (...items: string[]) => `<rss version="2.0"><channel>${items.join("")}</channel></rss>`;
+    const old = post("Grok: grok.com", "a", "RESOLVED", "outage");
+    expect(readXai(feed(old))).toMatchObject({ health: "ok", says: "All systems operational" });
+    const build = readXai(
+      feed(post("Grok Build: iOS", "b", "ACTIVE", "outage"), post("Grok Build: Desktop", "b", "ACTIVE", "outage"), old),
+    );
+    expect(build.health).toBe("trouble");
+    expect(build.incidents).toMatchObject([{ title: "Grok Build: Slow answers", level: "alert" }]);
+    // what everybody means by Grok
+    expect(readXai(feed(post("Grok: grok.com", "c", "ACTIVE", "outage")))).toMatchObject({
+      health: "outage",
+      incidents: [{ level: "critical" }],
+    });
+    expect(readXai(feed(post("Origin", "d", "ACTIVE", "disruption"))).incidents[0].level).toBe("warning");
+    expect(() => readXai(feed("<item><title>New look</title><description>Hello</description></item>"))).toThrow();
+  });
+  it("DeepSeek: the English is in the brackets", () => {
+    const feed = (title: string, state: string) =>
+      `<rss version="2.0"><channel><item><title>${title}</title><description>&lt;p&gt;&lt;strong&gt;Status:&lt;/strong&gt; ${state}&lt;/p&gt;</description><pubDate>Sat, 26 Dec 2026 14:50:00 +0800</pubDate></item></channel></rss>`;
+    const slow = "DeepSeek API 性能下降（DeepSeek API Degraded Performance）";
+    expect(readDeepseek(feed(slow, "Resolved")).health).toBe("ok");
+    expect(readDeepseek(feed(slow, "Investigating"))).toMatchObject({
+      health: "trouble",
+      incidents: [{ title: "DeepSeek API Degraded Performance", level: "warning" }],
+    });
+    expect(readDeepseek(feed("DeepSeek Platform Service is not available", "Identified")).incidents[0].level).toBe(
+      "alert",
+    );
   });
   it("Azure: what is on the list is going on", () => {
     const xml = (items: string) => `<?xml version="1.0"?><rss version="2.0"><channel>${items}</channel></rss>`;

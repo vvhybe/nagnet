@@ -4,18 +4,17 @@ import dynamic from "next/dynamic";
 import { Fragment, useEffect, useState, type ReactNode } from "react";
 import type { Part } from "../answers/answers";
 import { quality } from "../detective/quality";
-import { alerts, askAround, begin, investigate, type Session } from "../session";
+import { askAround, begin, investigate } from "../session";
 import { Activity } from "./Activity";
 import { Alarm } from "./Alarm";
-import { Backbone } from "./Backbone";
-import { clock, cover, Panel } from "./bits";
+import { cover, Panel } from "./bits";
 import { Connection } from "./Connection";
 import { Pill } from "./controls";
 import { Dressed } from "./Dressed";
 import { Servers, Session as LongSession } from "./Play";
 import { Security } from "./Security";
 import { Findings, Uses } from "./Findings";
-import { Services } from "./Services";
+import { Services, summary } from "./Services";
 import { Speed } from "./Speed";
 import { StatusCards } from "./StatusCards";
 import { steadiness } from "../watch/steady";
@@ -79,24 +78,15 @@ export function App({ ask, first = "speed", answer, more }: Props) {
     status: (
       <>
         <Panel
-          title="What the internet runs on"
-          about="Most sites and apps stand on a few companies. When one of these is unwell, much of what you use is too."
-        >
-          <Backbone c={s.case} seen={s.seen} />
-        </Panel>
-        <Panel
           title="Is it you, or is it them?"
-          about={<Around s={s} />}
+          about={summary(s.case)}
           aside={
             <Pill disabled={!!s.step || !!s.where?.at} onClick={() => void askAround()}>
               ask again
             </Pill>
           }
         >
-          <Services c={s.case} />
-          <p className="mt-5 text-sm text-dim">
-            A dash means the company publishes no status that a page can read. The marks lead to the official pages.
-          </p>
+          <Services c={s.case} seen={s.seen} />
         </Panel>
         <StatusCards s={s} />
       </>
@@ -149,16 +139,6 @@ export function App({ ask, first = "speed", answer, more }: Props) {
       </Dressed>
     </>
   );
-}
-
-function Around({ s }: { s: Session }) {
-  const { services, official } = s.case;
-  if (!services || !official) return "What answers from here, and what each company says of itself.";
-  const up = services.filter((x) => x.ok).length;
-  const told = [...new Set(alerts(s).flatMap((a) => (a.level === "info" || a.who.startsWith("Your ") ? [] : [a.who])))];
-  return `${up} of ${services.length} answer from here. ${
-    told.length ? `Trouble reported by ${told.join(", ")}.` : "No company reports trouble."
-  } Asked at ${clock(s.officialAt ?? s.case.at).slice(0, 5)}.`;
 }
 
 const Key = ({ children }: { children: string }) => (

@@ -145,6 +145,21 @@ describe("services", () => {
     expect(blocked.because).toContain("Official status of S0: operational.");
     expect(ids(c({ services: of(2), official: official("outage") }))).toEqual(["theirs", "services"]);
   });
+  it("what was blocked on this side accuses nobody, and leaves the others their say", () => {
+    const all = of(2);
+    const services = [{ ...all[0], ms: 2, blocked: true as const }, ...all.slice(1)];
+    const [silent, blocked] = deduce(c({ services }));
+    expect(silent).toMatchObject({ id: "services", title: "S1 doesn't answer" });
+    expect(silent.because[0]).toBe("Asked 9 services, 1 gave no answer.");
+    expect(blocked).toMatchObject({ id: "blocked", weight: "note", title: "A service is blocked on your side" });
+  });
+  it("an app is judged by the page that speaks of it", () => {
+    const services = [...of(0), { name: "Teams", ok: false, ms: 6000 }];
+    const told = { health: "trouble" as const, says: "Teams: Calls drop", incidents: [], parts: [] };
+    const [down] = deduce(c({ services, official: { "Microsoft 365": told } }));
+    expect(down).toMatchObject({ id: "theirs", title: "Teams is down, and it isn't you" });
+    expect(down.because).toEqual(["Microsoft 365 says: Teams: Calls drop."]);
+  });
   it("says when your own data centre is in repair, and not when another is", () => {
     const with_ = (colo: string) =>
       c({

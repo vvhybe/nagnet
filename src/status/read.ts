@@ -160,11 +160,15 @@ type GoogleIncident = {
   external_desc: string;
   status_impact: string;
   service_name: string;
+  affected_products?: { title: string }[];
   uri?: string;
 };
-export function readGoogle(told: unknown, home: string): Official {
+/** `about`: only what touches these products. */
+export function readGoogle(told: unknown, home: string, about = /./): Official {
   if (!Array.isArray(told)) throw new Error("not a list");
-  const going = (told as GoogleIncident[]).filter((i) => !i.end);
+  const touches = (i: GoogleIncident) =>
+    [i.service_name, ...(i.affected_products ?? []).map((p) => p.title)].some((name) => about.test(name));
+  const going = (told as GoogleIncident[]).filter((i) => !i.end && touches(i));
   const news = (i: GoogleIncident) => i.status_impact === "SERVICE_INFORMATION";
   const toIncident = (i: GoogleIncident): Incident => ({
     title: `${i.service_name}: ${i.external_desc.split("\n")[0].replace(/\*\*/g, "").slice(0, 140)}`,
@@ -323,16 +327,48 @@ export function readAws(told: unknown): Official {
   };
 }
 
-export function readMicrosoft(told: unknown): Official {
-  const { Status, Title } = told as { Status: string; Title: string };
-  if (!Status) throw new Error("no status in the answer");
-  const ok = Status === "Available";
+type MicrosoftPost = { ServiceDisplayName: string; Status: string; Title?: string | null; AuthoredDateTime?: string };
+/** Two lists: one line for everything companies pay for, and one of what people use at home, app by app. */
+export function readMicrosoft(work: unknown, home: unknown): Official {
+  const { Status, Title } = work as MicrosoftPost;
+  if (!Status || !Array.isArray(home) || !home.length) throw new Error("no status in the answer");
+  const kind = (status: string): Health =>
+    /^(available|operational|service ?restored)$/i.test(status)
+      ? "ok"
+      : /interruption|outage|unavailable/i.test(status)
+        ? "outage"
+        : "trouble";
+  // "Microsoft Teams Free", "Microsoft 365 (Consumer)"
+  const short = (name: string) => name.replace(/^Microsoft (?!365)| \(Consumer\)$| Free$/g, "");
+  const apps = (home as MicrosoftPost[]).filter((p) => !/^unknown$/i.test(p.Status));
+  const parts = apps.map((p): Part => ({
+    id: p.ServiceDisplayName,
+    name: short(p.ServiceDisplayName),
+    health: kind(p.Status),
+  }));
+  const incidents = apps
+    .filter((p) => kind(p.Status) !== "ok")
+    .map((p): Incident => ({
+      title: `${short(p.ServiceDisplayName)}: ${p.Title || p.Status.toLowerCase()}`,
+      since: Math.max(0, Date.parse(p.AuthoredDateTime ?? "") || 0),
+      url: null,
+      level: kind(p.Status) === "outage" ? "alert" : "warning",
+    }));
+  if (kind(Status) !== "ok") incidents.unshift({ title: Title || Status, since: 0, url: null, level: "alert" });
   return {
-    health: ok ? "ok" : "trouble",
-    says: ok ? "No widespread issue" : Title || Status,
-    incidents: [],
-    parts: [],
+    health: incidents.length ? "trouble" : "ok",
+    says: incidents.length ? spoken(incidents) : "No widespread issue",
+    incidents,
+    parts,
   };
+}
+
+/** What a company says of one of its apps, out of what it says of all of them. */
+export function onlyOf(all: Official, name: string): Official {
+  const part = all.parts.find((p) => p.name === name);
+  if (!part) throw new Error(`gone from the list: ${name}`);
+  const incidents = all.incidents.filter((i) => i.title.startsWith(`${name}: `));
+  return { health: part.health, says: spoken(incidents), incidents, parts: [] };
 }
 
 // ---- lists of posts (RSS), read without a parser so that they can be read anywhere
@@ -370,6 +406,47 @@ export function readAzure(xml: string): Official {
     incidents,
     parts: [],
   };
+}
+
+/** xAI lists one trouble once for each part it touches. Its posts begin with "Status: ACTIVE Severity: outage". */
+export function readXai(xml: string): Official {
+  const open = posts(xml).filter((p) => !/^Status: RESOLVED/i.test(p.text));
+  if (open.some((p) => !/^Status: \w/.test(p.text))) throw new Error("not the posts it used to be");
+  const incidents = [...new Set(open.map((p) => p.id))].map((id): Incident => {
+    const all = open.filter((p) => p.id === id);
+    // "[Grok Build: Automations] Slow answers"
+    const [, , what] = /^(\[[^\]]*\]\s*)?(.*)$/.exec(all[0].title)!;
+    const where = [...new Set(all.flatMap((p) => /^\[([^:\]]+)/.exec(p.title)?.[1] ?? []))];
+    const severity = /Severity: (\w+)/.exec(all[0].text)?.[1];
+    // what everybody means by Grok: its site and its apps
+    const itself = all.some((p) => p.title.startsWith("[Grok: "));
+    return {
+      title: where.length ? `${where.join(", ")}: ${what}` : what,
+      since: Math.min(...all.map((p) => p.at)),
+      url: all[0].url,
+      level: severity === "outage" ? (itself ? "critical" : "alert") : severity === "info" ? "info" : "warning",
+    };
+  });
+  const real = incidents.filter((i) => i.level !== "info");
+  return {
+    health: real.some((i) => i.level === "critical") ? "outage" : real.length ? "trouble" : "ok",
+    says: spoken(real),
+    incidents: real,
+    works: incidents.filter((i) => i.level === "info"),
+    parts: [],
+  };
+}
+
+/** DeepSeek writes in Chinese, with the English in brackets. */
+export function readDeepseek(xml: string): Official {
+  const open = posts(xml).filter((p) => !/^Status: (Resolved|Completed)/i.test(p.text));
+  if (open.some((p) => !/^Status: \S/.test(p.text))) throw new Error("not the posts it used to be");
+  const incidents = open.map((p): Incident => {
+    const title = /（(.+)）/.exec(p.title)?.[1] ?? p.title;
+    const small = /partial|degraded|slow|delay/i.test(title);
+    return { title, since: p.at, url: p.url, level: small ? "warning" : "alert" };
+  });
+  return { health: incidents.length ? "trouble" : "ok", says: spoken(incidents), incidents, parts: [] };
 }
 
 const DAY = 86_400_000;
