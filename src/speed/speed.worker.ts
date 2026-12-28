@@ -121,7 +121,7 @@ async function pullStream({ add, signal, full }: Flow) {
       const at = now();
       add({ from: last, to: at, bytes: part.value.length });
       last = at;
-      if (full()) return void reader.cancel();
+      if (full()) return void reader.cancel().catch(() => {}); // already broken off by the end of the test
     }
     readKernel(url);
     size = nextSize({ from, to: last, bytes: size }, 1500, 1e5, 5e7);

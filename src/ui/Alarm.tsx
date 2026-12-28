@@ -3,8 +3,9 @@ import { useEffect, useRef, useState } from "react";
 import { acknowledge, alerts, type Session } from "../session";
 import { countOf, type Alert } from "../status/alerts";
 import type { Level } from "../status/read";
-import { BASE, COMPANIES } from "../status/sources";
+import { BASE, COMPANIES, heard } from "../status/sources";
 import { ago, cx, LEVEL, Light, Out, plural } from "./bits";
+import { Num } from "./Num";
 import { Brand } from "./brands";
 
 const BACKBONE = COMPANIES.filter((c) => BASE.includes(c.group)).length;
@@ -132,7 +133,8 @@ function Shout({ a, loud }: { a: Alert; loud: boolean }) {
 
 function Quiet({ s, all }: { s: Session; all: Alert[] }) {
   const asked = s.officialAt !== null || all.length > 0;
-  const worst = all.at(0)?.level ?? null;
+  const word = heard(s.case.official);
+  const worst = all.at(0)?.level ?? (word ? null : "info");
   return (
     <>
       <span className={asked ? undefined : "live"}>
@@ -143,7 +145,11 @@ function Quiet({ s, all }: { s: Session; all: Alert[] }) {
           ? `Asking the ${BACKBONE} companies the internet runs on`
           : all.length
             ? "Nothing new. What you have seen is still going on."
-            : `All clear at the ${BACKBONE} companies the internet runs on`}
+            : word === BACKBONE
+              ? `All clear at the ${BACKBONE} companies the internet runs on`
+              : word
+                ? `All clear at ${word} of the ${BACKBONE} companies the internet runs on, and no word from the rest`
+                : "No word from the companies the internet runs on"}
       </p>
     </>
   );
@@ -154,7 +160,8 @@ const Counts = ({ all }: { all: Alert[] }) => (
     {countOf(all).map(({ level, n }) => (
       <span key={level} className="flex items-center gap-1">
         <LevelIcon level={level} />
-        {n}
+        <Num value={n} aria-hidden />
+        <span className="sr-only">{n}</span>
         <span className="sr-only"> {n === 1 ? LEVEL[level].word.toLowerCase() : LEVEL[level].many},</span>
       </span>
     ))}

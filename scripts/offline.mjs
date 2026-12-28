@@ -1,4 +1,5 @@
-// After a build: lists every file the page is made of in its service worker, so all of them are kept for offline use.
+// After a build: puts the notice of what others made beside the page, and lists every file the page is made of in its
+// service worker, so all of them are kept for offline use.
 import { createHash } from "node:crypto";
 import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, relative, sep } from "node:path";
@@ -19,6 +20,10 @@ const LEFT_OUT = [
   /\.map$/,
   /\.txt$/,
 ];
+
+// minified scripts lose their comments, and with them whose they are
+const notice = ["NOTICE", "src/rays/LICENSE.md"].map((f) => readFileSync(f, "utf8").trim());
+writeFileSync(join(DIST, "notice.txt"), `${notice.join(`\n\n${"-".repeat(78)}\nsrc/rays/\n\n`)}\n`);
 
 const files = readdirSync(DIST, { recursive: true, withFileTypes: true })
   .filter((f) => f.isFile())

@@ -27,6 +27,12 @@ It is also rude. He has read your numbers. There is a "be nice" button.
 - **Private Relay.** Whether you are behind Apple's, and whether this network lets it through.
 - **A console.** Type `help`. `dig`, `ping`, `status github`, `alerts`, `report` and others.
 
+- **A light that is your line.** The light behind the page is drawn from what was measured, and from nothing else. Blue:
+  the line works. Amber: only in places. Red and short: cut. Grey: not known yet. In a test its dust is your data: it
+  falls with the download and rises with the upload, faster on a faster line. Each answer of the watch runs down it once
+  a second. It says nothing that isn't in words too, keeps still for who asked for less motion, and does less, or is
+  only painted, on a computer that has better things to do.
+
 ## What it can't know
 
 A page is not a program on your computer, and this one says so instead of guessing. What wasn't measured is shown as
@@ -109,10 +115,12 @@ canonical link and the sitemap, so it must be the one people visit.
 | `src/detective/` | from clues to findings, scores and insults (`tongue.ts`) |
 | `src/status/` | the companies, how each is read, and the alerts |
 | `src/security/`, `src/games/`, `src/watch/` | known holes, game cities, long sessions |
-| `src/ui/` | the page |
+| `src/ui/` | the page; `glow.ts` says what the light shows |
+| `src/rays/` | how the light is drawn. It has a licence of its own |
 | `src/frame/` | the header and footer all vvhybe apps share. They are changed in the apps' template, and `pnpm frame` fetches them |
 
 ## Licence
 
 [AGPL-3.0](LICENSE). Use it, learn from it, change it. If you run a changed copy for others, show them its source too.
-The name, the icon and the vvhybe mark are not part of that: see [NOTICE](NOTICE), which also names what others made.
+The name, the icon and the vvhybe mark are not part of that, and neither is `src/rays/`: see [NOTICE](NOTICE), which
+also names what others made.
