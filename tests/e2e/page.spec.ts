@@ -59,6 +59,24 @@ test("a line that dies without the browser noticing is noticed by the watch", as
   await expect(home.getByRole("log")).toContainText("The line is back after", { timeout: 20_000 });
 });
 
+test("a line that dies in the middle of a test is found dead, and nobody is called well over it", async ({
+  home,
+  net,
+  context,
+}) => {
+  test.setTimeout(60_000);
+  const alarm = home.getByRole("complementary", { name: "Alerts" });
+  await expect(alarm).toContainText("All clear at the", { timeout: 15_000 });
+  await home.getByRole("button", { name: "save data" }).click();
+  await home.getByRole("button", { name: "investigate" }).click();
+  await expect(headline(home)).toHaveText("Filling the way down", { timeout: 15_000 });
+  net.gone = true;
+  await context.setOffline(true);
+  await expect(home.getByText("The line broke in the middle of the test.")).toBeVisible({ timeout: 40_000 });
+  await expect(alarm).toHaveAttribute("data-alarm", "critical");
+  await expect(home.getByRole("log")).not.toContainText("services answered");
+});
+
 test("one lost question doesn't leave a working line accused", async ({ page, net }) => {
   net.silent.add("dns.google");
   await page.goto("/");
