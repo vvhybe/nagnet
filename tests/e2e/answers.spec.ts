@@ -7,7 +7,7 @@ const find = (html: string, what: RegExp) => what.exec(html)?.[1].replaceAll("&#
 test("a search engine that runs no scripts gets every page whole", async ({ request }) => {
   const map = await (await request.get("/sitemap.xml")).text();
   const listed = [...map.matchAll(/<loc>(.+?)<\/loc>/g)].map(([, url]) => url);
-  expect(listed).toEqual([`${SITE.url}/`, ...ANSWERS.map((a) => `${SITE.url}/${a.slug}`)]);
+  expect(listed).toEqual([`${SITE.url}/`, ...ANSWERS.map((a) => `${SITE.url}/${a.slug}`), `${SITE.url}/privacy`]);
   expect(await (await request.get("/robots.txt")).text()).toContain(`Sitemap: ${SITE.url}/sitemap.xml`);
 
   const front = (await (await request.get("/")).text()).replaceAll("&#x27;", "'");
