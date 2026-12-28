@@ -70,7 +70,7 @@ function detail(hop: Hop, c: Case, state: HopState): string {
       return s.freshName.ok ? `New name in ${ms(s.freshName.ms)} ms` : SAID[state];
     case "sites":
       return c.services
-        ? `${c.services.filter((x) => x.ok).length} of ${c.services.length} services`
+        ? `${c.services.filter((x) => x.ok).length} of ${c.services.filter((x) => !x.blocked).length} services`
         : s.byNumber.some((a) => a.ok)
           ? "Answers"
           : SAID[state];

@@ -7,7 +7,7 @@ import { filesOf } from "./files.mjs";
 const [folder = "dist", port = "4180"] = process.argv.slice(2);
 const files = filesOf(folder);
 createServer(async (req, res) => {
-  const [, of] = /^\/status\/(\w+)$/.exec(req.url) ?? [];
+  const [, of] = /^\/status\/([\w-]+)$/.exec(req.url) ?? [];
   if (!of) return files(req, res);
   const told = await relay(of);
   res.writeHead(told.status, Object.fromEntries(told.headers)).end(await told.text());

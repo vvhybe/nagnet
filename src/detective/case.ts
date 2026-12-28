@@ -3,6 +3,7 @@
  * (this folder) reads it. What could not be learned is null, never zero: "not measured" and "none" are different facts.
  */
 
+import type { Nearby } from "../status/nearby";
 import type { Official } from "../status/read";
 
 /** A question put to the network. `late`: nothing came back in the time allowed; otherwise a failure came at once. */
@@ -116,7 +117,13 @@ export type Steady = {
   freezes: number[];
 };
 
-export type Service = { name: string; ok: boolean; ms: number };
+export type Service = {
+  name: string;
+  ok: boolean;
+  ms: number;
+  /** The question never left: something on this side said no. That tells nothing about the service. */
+  blocked?: true;
+};
 export type Region = { id: string; ms: number | null };
 
 export type Case = {
@@ -130,7 +137,9 @@ export type Case = {
   speed: Speed | null;
   steady: Steady | null;
   services: Service[] | null;
-  /** What companies say of themselves, by service. Missing: nothing. Null: it couldn't be read. */
+  /** How much of the visitor's provider and country can be reached from outside. */
+  nearby: Nearby | null;
+  /** What companies say of themselves, by the name of the board. Missing: nothing. Null: it couldn't be read. */
   official: Record<string, Official | null> | null;
   world: Region[] | null;
 };
@@ -146,6 +155,7 @@ export const EMPTY: Case = {
   speed: null,
   steady: null,
   services: null,
+  nearby: null,
   official: null,
   world: null,
 };

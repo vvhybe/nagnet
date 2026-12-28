@@ -3,11 +3,11 @@ import { useEffect, useRef, useState } from "react";
 import { acknowledge, alerts, type Session } from "../session";
 import { countOf, type Alert } from "../status/alerts";
 import type { Level } from "../status/read";
-import { SERVICES } from "../status/sources";
+import { BASE, COMPANIES } from "../status/sources";
 import { ago, cx, LEVEL, Light, Out, plural } from "./bits";
 import { Brand } from "./brands";
 
-const BACKBONE = SERVICES.filter((s) => s.group === "Backbone").length;
+const BACKBONE = COMPANIES.filter((c) => BASE.includes(c.group)).length;
 
 /**
  * What is wrong right now, above everything else. It takes the colour of the worst and its light flashes until someone
