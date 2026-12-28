@@ -1,4 +1,4 @@
-const KEY = "sharelook:seen";
+const KEY = "speed-test:seen";
 const KEEP = 300;
 
 /** Which alerts this browser's owner has already seen. */

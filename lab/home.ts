@@ -14,7 +14,7 @@ import { chromium, type Page } from "@playwright/test";
 
 const DEVICE = "192.168.1.50";
 const ROUTER = "192.168.1.1";
-const PAGE = "https://sharelook.lab/";
+const PAGE = "https://speed.lab/";
 const PICTURES = "test-results/home";
 const OUTSIDE = ["1.1.1.1", "8.8.8.8", "203.0.113.10", "203.0.113.20"];
 
@@ -106,7 +106,8 @@ async function investigate({ page }: Home, during?: () => Promise<void>): Promis
     findings: await page.locator("[data-finding]").allInnerTexts(),
   };
 }
-const near = (v: number, real: number) => v > real * 0.88 && v < real * 1.05;
+/** What the page shows is rounded: under 10 to one decimal, so 2.05 reads 2.1. */
+const near = (v: number, real: number) => v > real * 0.88 && v < real * 1.05 + (real < 10 ? 0.051 : 0);
 
 const TRIALS: Record<string, Trial> = {
   cable: breaks(
@@ -186,9 +187,9 @@ async function all(chosen: string[]) {
   if (unknown.length)
     throw new Error(`no such trial: ${unknown.join(", ")}. There are: ${Object.keys(TRIALS).join(", ")}`);
   mkdirSync(PICTURES, { recursive: true });
-  const cert = mkdtempSync(join(tmpdir(), "sharelook-lab-"));
+  const cert = mkdtempSync(join(tmpdir(), "speed-lab-"));
   const make = ["req", "-x509", "-newkey", "ec", "-pkeyopt", "ec_paramgen_curve:prime256v1", "-nodes", "-days", "2"];
-  const where = ["-keyout", `${cert}/key.pem`, "-out", `${cert}/cert.pem`, "-subj", "/CN=sharelook.lab"];
+  const where = ["-keyout", `${cert}/key.pem`, "-out", `${cert}/cert.pem`, "-subj", "/CN=speed.lab"];
   execFileSync("openssl", [...make, ...where], { stdio: "ignore" });
 
   const failed: string[] = [];
@@ -254,7 +255,8 @@ async function inside(name: string) {
   try {
     addresses(home);
     await wait(500);
-    await page.goto(PAGE);
+    // a network this young may still announce itself while the page loads, and the browser drops what it was fetching
+    await page.goto(PAGE).catch(() => page.goto(PAGE));
     await headline(page).filter({ hasText: "The line is clear" }).waitFor({ timeout: 20_000 });
     await page.getByText("Works offline").waitFor({ timeout: 20_000 });
     await page.getByRole("log").getByText(`Router ${ROUTER} answered`).waitFor();

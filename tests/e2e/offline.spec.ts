@@ -12,4 +12,7 @@ test("opens with no internet at all, and still investigates", async ({ page, net
   await expect(headline(page)).toHaveText("This device isn't connected to any network", { timeout: 20_000 });
   await expect(page.getByText("signal", { exact: true }).locator("..")).toContainText("lost", { timeout: 15_000 });
   await expect(page.getByRole("button", { name: "look again" })).toBeEnabled();
+  // a page that was never opened before: the front page stands in for it
+  await page.goto("/wifi-connected-no-internet");
+  await expect(headline(page)).toHaveText("This device isn't connected to any network", { timeout: 20_000 });
 });

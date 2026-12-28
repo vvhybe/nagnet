@@ -12,7 +12,7 @@ import { filesOf } from "../scripts/files.mjs";
  */
 
 const [folder, cert] = process.argv.slice(2);
-export const PAGE = { name: "sharelook.lab", ip: "203.0.113.10" };
+export const PAGE = { name: "speed.lab", ip: "203.0.113.10" };
 const ROUTER = "192.168.1.1";
 
 let namesOn = true;

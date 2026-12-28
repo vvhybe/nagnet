@@ -70,7 +70,11 @@ function Headline({ s }: { s: Session }) {
       : (where?.explain ?? "Asking the first few servers.");
   const n = numbers(c);
   return (
-    <div className="min-w-0 flex-1 basis-[440px]" role="status">
+    // as tall from the start as it is once the line has been followed, or everything below it jumps
+    <div
+      className="min-h-[205px] min-w-0 flex-1 basis-[440px] min-[430px]:min-h-[152px] sm:min-h-[138px]"
+      role="status"
+    >
       <p className="max-w-[26ch] font-display text-[clamp(1.75rem,1.2rem+2vw,2.75rem)] leading-[1.08] font-medium tracking-[-0.025em] text-balance has-[[data-long]]:max-w-[34ch] has-[[data-long]]:text-[clamp(1.5rem,1.15rem+1.35vw,2.25rem)] has-[[data-long]]:leading-[1.14]">
         {title}
         {title.length > 45 && <span data-long hidden />}
@@ -259,7 +263,9 @@ function Break({ where }: { where: Location | null }) {
 function RouterCheck({ where, c }: { where: Location | null; c: Case }) {
   const [ip, setIp] = useState("");
   const router = c.scene?.router;
-  if (!router || !where || router.state === "answered" || where.at === "link") return null;
+  // on a wide screen this is in sight from the start: its place is kept until it is known what goes there
+  if (!router || !where) return <div className="mt-6 h-10 max-sm:hidden" />;
+  if (router.state === "answered" || where.at === "link") return null;
   const submit = (e: FormEvent) => {
     e.preventDefault();
     if (ip.trim()) void checkRouter(ip.trim());

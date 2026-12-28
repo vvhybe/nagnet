@@ -14,13 +14,16 @@ const TYPES = {
   ".png": "image/png",
   ".ico": "image/x-icon",
   ".txt": "text/plain; charset=utf-8",
+  ".xml": "application/xml",
 };
 
 export function filesOf(folder) {
   const root = resolve(folder);
   return (req, res) => {
     const path = normalize(decodeURIComponent(new URL(req.url, "http://here").pathname));
-    const file = join(root, path.endsWith("/") ? `${path}index.html` : path);
+    const asked = join(root, path.endsWith("/") ? `${path}index.html` : path);
+    // /some-page is some-page.html; a folder of that name holds what Next loads when a link is followed
+    const file = extname(asked) ? asked : `${asked}.html`;
     if (!file.startsWith(root + sep) || !existsSync(file) || !statSync(file).isFile())
       return void res.writeHead(404).end();
     const cache = path.startsWith("/_next/static/") ? "public, max-age=31536000, immutable" : "no-store";

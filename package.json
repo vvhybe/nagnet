@@ -1,13 +1,15 @@
 {
-  "name": "sharelook",
+  "name": "speed-test",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.2.0",
+  "license": "AGPL-3.0-only",
   "type": "module",
   "packageManager": "pnpm@12.31.0+sha512.90cdfee8c65ef9820815252693b0ca14d16bb15283fb5729d82b37dc33c46f69a0dc2539c0cca8a7f737a5a1e20a351d630611ce0809504f824daa7e36f4b9d0",
   "scripts": {
     "dev": "next dev",
     "build": "next build && node scripts/offline.mjs",
     "preview": "node scripts/serve.mjs dist 4180",
+    "card": "node scripts/card.mjs",
     "lint": "eslint .",
     "typecheck": "next typegen && tsc --noEmit",
     "format": "prettier --write .",

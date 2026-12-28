@@ -11,7 +11,7 @@ export type Memory = {
   good?: { at: number; provider: string | null; ip: string; colo: string };
 };
 
-const KEY = "sharelook:memory";
+const KEY = "speed-test:memory";
 
 export function recall(): Memory {
   try {

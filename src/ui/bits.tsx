@@ -13,9 +13,9 @@ import type { ReactNode } from "react";
 import type { Case, Confidence } from "../detective/case";
 import type { Weight } from "../detective/deduce";
 import type { Health, Level } from "../status/read";
+import { cx, PANEL } from "./look";
 
-/** Joins class names, skipping the falsy ones. */
-export const cx = (...all: (string | false | null | undefined)[]) => all.filter(Boolean).join(" ");
+export { cx, PANEL };
 
 export const ms = (v: number | null | undefined) => (v === null || v === undefined ? "–" : `${Math.round(v)}`);
 export const mbps = (v: number | null | undefined) =>
@@ -97,8 +97,6 @@ export function Sign({ mark: { Icon, ink, word }, size = 22 }: { mark: Mark; siz
     </span>
   );
 }
-
-export const PANEL = "rounded-2xl border border-edge bg-panel";
 
 export function Panel({
   title,

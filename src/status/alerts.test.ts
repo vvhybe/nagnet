@@ -57,8 +57,17 @@ describe("everything at once", () => {
   });
   it("your own line comes before everybody else's", () => {
     const official = { Akamai: told({ incidents: [incident("down", "critical", 9)] }) };
-    const all = alertsNow({ official, companies, line: { title: "It breaks at your router", since: 3 } });
+    const all = alertsNow({ official, companies, line: { title: "It breaks at your router", since: 3, out: true } });
     expect(all.map((a) => a.who)).toEqual(["Your line", "Akamai"]);
+  });
+  it("a line that mostly works is a warning, first among the warnings", () => {
+    const official = {
+      Akamai: told({ incidents: [incident("down", "critical", 9)] }),
+      Zoom: told({ incidents: [incident("slow", "warning", 9)] }),
+    };
+    const line = { title: "Some places answer and others don't", since: 0, out: false };
+    const all = alertsNow({ official, companies, line });
+    expect(all.map((a) => `${a.who} ${a.level}`)).toEqual(["Akamai critical", "Your line warning", "Zoom warning"]);
   });
   it("of Cloudflare's data centres only the one you reach", () => {
     const parts = [
