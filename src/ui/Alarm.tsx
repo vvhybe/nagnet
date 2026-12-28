@@ -36,19 +36,22 @@ export function Alarm({ s }: { s: Session }) {
   const title = first && `${LEVEL[first.level].word}: ${first.who}`;
   useEffect(() => {
     if (!loud || !title) return;
-    let before = document.title;
-    const shout = () => {
-      if (document.title === title) return;
-      before = document.title;
-      document.title = title;
+    // Only while the tab is out of sight. In sight the bar says it, and a search engine, which looks at the page as a
+    // visitor does, would take the alarm for the page's name.
+    let own = document.title;
+    const tell = () => {
+      if (document.title !== title) own = document.title; // Next writes it late, and again on another page
+      const now = document.hidden ? title : own;
+      if (document.title !== now) document.title = now;
     };
-    shout();
-    // Next writes the page's own title when it is done waking up, and that can be after this
-    const head = new MutationObserver(shout);
+    tell();
+    const head = new MutationObserver(tell);
     head.observe(document.head, { childList: true, subtree: true, characterData: true });
+    document.addEventListener("visibilitychange", tell);
     return () => {
       head.disconnect();
-      document.title = before;
+      document.removeEventListener("visibilitychange", tell);
+      document.title = own;
     };
   }, [loud, title]);
 

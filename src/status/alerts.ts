@@ -43,8 +43,8 @@ export function alertsNow(o: {
   companies: Company[];
   /** The Cloudflare data centre this visitor reaches. The others are its own business. */
   colo?: string | null;
-  /** The visitor's own line, when it is broken. */
-  line?: { title: string; since: number } | null;
+  /** The visitor's own line, when something is wrong with it. `out`: nothing gets through. */
+  line?: { title: string; since: number; out: boolean } | null;
 }): Alert[] {
   const theirs = o.companies.flatMap(({ name, page, group }) =>
     alertsOf(name, o.official?.[name], page ?? null)
@@ -62,6 +62,12 @@ export function alertsNow(o: {
   const once = theirs.filter((a, i) => theirs.findIndex((b) => b.title === a.title && b.since === a.since) === i);
   once.sort(byWeight);
   if (!o.line) return once;
-  const { title, since } = o.line;
-  return [{ who: "Your line", title, since, url: null, level: "critical", id: `line|${title}|${since}` }, ...once];
+  const { title, since, out } = o.line;
+  const mine: Alert = {
+    ...{ who: "Your line", title, since, url: null, id: `line|${title}|${since}` },
+    level: out ? "critical" : "warning",
+  };
+  // among equals the visitor's own comes first
+  const worse = out ? 0 : once.filter((a) => a.level === "critical" || a.level === "alert").length;
+  return [...once.slice(0, worse), mine, ...once.slice(worse)];
 }

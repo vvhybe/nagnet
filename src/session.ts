@@ -104,6 +104,7 @@ const START: Session = {
 const BEATS_SHOWN = 600; // ten minutes
 const LINES_KEPT = 300;
 const LOOK_AGAIN_MS = 4000;
+const LOOK_NOW_AND_THEN_MS = 60_000;
 
 let state = START;
 const listeners = new Set<() => void>();
@@ -147,7 +148,10 @@ const ROUTER_SAID = {
 
 /** Follows the line from here to the internet. Asked twice at once, it looks once. */
 export function look(o: { aloud?: boolean; asking?: boolean; router?: string } = {}): Promise<Location> {
-  looking ??= lookNow(o).finally(() => (looking = null));
+  looking ??= lookNow(o).finally(() => {
+    looking = null;
+    again();
+  });
   return looking;
 }
 
@@ -171,7 +175,6 @@ async function lookNow({ aloud = true, asking, router }: Parameters<typeof look>
   if (aloud || where.kind !== before) say(`${where.title}.`, where.at ? "bad" : "good");
 
   const { open: now, closed } = follow(open, where, Date.now(), silent());
-  if (now && !open) again();
   open = now;
   if (closed) {
     say(`The line is back after ${lasted(closed.to! - closed.from)}.`, "good");
@@ -183,12 +186,20 @@ async function lookNow({ aloud = true, asking, router }: Parameters<typeof look>
   return where;
 }
 
-/** While the line is down, looks again and again. */
+let next: ReturnType<typeof setTimeout> | undefined;
+/** How many looks in a row found a line that works, but not everywhere. */
+let odd = 0;
+/**
+ * While something is wrong, looks again and again. One lost question makes a fine line look odd, so that is looked at
+ * again soon; after a few times it is real, a network that blocks somebody, and now and then will do.
+ */
 function again() {
-  setTimeout(() => {
-    if (!open) return;
-    void look({ aloud: false }).finally(() => open && again());
-  }, LOOK_AGAIN_MS);
+  clearTimeout(next);
+  odd = !open && state.where?.at ? odd + 1 : 0;
+  if (!open && !odd) return;
+  const wait = open || odd < 3 ? LOOK_AGAIN_MS : LOOK_NOW_AND_THEN_MS;
+  // the test fills the line on purpose, and what a look finds then says little
+  next = setTimeout(() => (state.step && !open ? again() : void look({ aloud: false })), wait);
 }
 
 /** Learns who the internet thinks this is. */
@@ -247,13 +258,13 @@ export function alerts({ case: c, where, outage, safety: { browser } }: Session)
     official: c.official,
     companies: SERVICES,
     colo: c.who?.colo,
-    line: where?.at ? { title: where.title, since: outage?.from ?? 0 } : null,
+    line: where?.at ? { title: where.title, since: outage?.from ?? 0, out: isOut(where.kind) } : null,
   });
   const used = browser?.exploited?.length;
   if (!browser || !used) return all;
   const title = `${browser.name} ${parseInt(browser.version)} has ${used === 1 ? "a hole" : `${used} holes`} that attackers are using. Update it`;
   const mine: Alert = { who: "Your browser", title, since: 0, url: null, level: "critical", id: `browser|${title}` };
-  return where?.at ? [all[0], mine, ...all.slice(1)] : [mine, ...all];
+  return all.at(0)?.who === "Your line" ? [all[0], mine, ...all.slice(1)] : [mine, ...all];
 }
 /** Seen: these stay lit, and stop shouting. */
 export function acknowledge(all: Alert[]) {
@@ -372,7 +383,7 @@ export function remark({ kind, case: c, where, minutes, history, outage, watchin
   const seed = Math.floor((outage?.from ?? (c.speed ? history.runs.at(-1)?.at : null) ?? watchingSince ?? 0) / 1000);
   return kind ? null : sneer(c, where, quality(c, steadiness(minutes)), seed);
 }
-const KIND = "sharelook:kind";
+const KIND = "speed-test:kind";
 export function setKind(kind: boolean) {
   set({ kind });
   try {
@@ -538,6 +549,12 @@ export function setLight(light: boolean) {
 
 let begun = false;
 /** Once per tab: the cheap questions, the watch, and keeping the page for a day without internet. */
+/**
+ * The few questions that follow the line leave first. Some thirty status pages asked in the same instant crowd them
+ * out on a busy line, and a line that only answers late looks dead.
+ */
+const HEAD_START_MS = 400;
+
 export function begin() {
   if (begun) return;
   begun = true;
@@ -549,7 +566,7 @@ export function begin() {
     kind: readKind(),
     light: !!link && (link.saveData || link.type === "cellular"),
   });
-  if (!state.light) early = hearOfficials();
+  if (!state.light) early = new Promise((go) => setTimeout(go, HEAD_START_MS)).then(hearOfficials);
   void look().then((where) => {
     // no line, no word from anyone: they are asked when it is back
     if (isOut(where.kind)) return void (early = null);

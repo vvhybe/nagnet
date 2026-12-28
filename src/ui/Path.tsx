@@ -82,8 +82,9 @@ function detail(hop: Hop, c: Case, state: HopState): string {
 type Spot = { x: number; y: number };
 const SLOPE = 1; // every turn at 45 degrees, as on a circuit board
 
+const WIDE = 960;
 function lay(width: number) {
-  if (width >= 960) {
+  if (width >= WIDE) {
     const [r, rise] = [26, 62];
     const stops = [2, 2, 1, 1, 0, 0].map((level, i) => ({ x: (width * (i + 0.5)) / 6, y: r + 6 + level * rise }));
     return { wide: true, r, thick: 20, stops, height: 2 * rise + 2 * r + 76 };
@@ -92,6 +93,9 @@ function lay(width: number) {
   const stops = [0, 0, 1, 1, 0, 0].map((side, i) => ({ x: r + 4 + side * 40, y: r + 4 + i * row }));
   return { wide: false, r, thick: 18, stops, height: 5 * row + 2 * r + 8 };
 }
+
+/** Its height is known before its width is, so that nothing below it moves when it appears. */
+const ROOM = { "--tall": `${lay(0).height}px`, "--wide": `${lay(WIDE).height}px` } as CSSProperties;
 
 /** From one stop to the next: straight, or with one turn up or aside. */
 function leg(a: Spot, b: Spot, wide: boolean, r: number): Spot[] {
@@ -133,56 +137,63 @@ export function Path({ where, c, step, beats }: { where: Location | null; c: Cas
   const width = useWidth(box);
   const states = HOPS.map((h, i): HopState => where?.hops[h] ?? (i ? "beyond" : "ok"));
   const mobile = /android|ios/i.test(c.device?.os ?? "");
-  const { wide, r, thick, stops, height } = lay(width || 1160);
+  const { wide, r, thick, stops, height } = lay(width);
   const broken = states.indexOf("broken");
 
   return (
-    <div ref={box} className="relative" style={{ minHeight: height }}>
-      {width > 0 && (
-        <Conduit states={states} step={step} beats={where ? beats : []} {...{ width, height, wide, r, thick, stops }} />
-      )}
-      {width > 0 && broken >= 0 && <Lock at={stops[broken]} r={r + 9} />}
-      {width > 0 && step === "looking" && broken < 0 && <Sweep stops={stops} r={r + 9} />}
-      <ol>
-        {HOPS.map((hop, i) => {
-          const state = states[i];
-          const Drawn = hop === "device" && mobile ? DeviceMobile : ICONS[hop];
-          const { x, y } = stops[i];
-          return (
-            <li key={hop}>
-              <span
-                aria-hidden
-                className={cx(
-                  "absolute z-10 grid place-items-center rounded-full border-[1.5px] bg-panel transition-colors duration-300",
-                  state === "ok" && "border-signal text-fg",
-                  state === "broken" && "border-alarm text-alarm",
-                  state === "unsure" && "border-dashed border-dim text-dim",
-                  state === "beyond" && "border-edge text-dim/60",
-                )}
-                style={{ left: x - r, top: y - r, width: 2 * r, height: 2 * r }}
-              >
-                <Drawn size={r - 2} weight="regular" className={state === "ok" || state === "broken" ? "lit" : ""} />
-              </span>
-              <span
-                className={cx("absolute", wide ? "px-1 text-center" : "-translate-y-1/2")}
-                style={
-                  wide
-                    ? { left: x - width / 12, top: y + r + 13, width: width / 6 }
-                    : { left: 118, top: y, width: Math.max(0, width - 118) }
-                }
-              >
-                <span className={cx("block leading-tight font-medium", state === "beyond" ? "text-dim" : "text-fg")}>
-                  {NAMES[hop]}
+    <div className="@container">
+      <div ref={box} className="relative min-h-(--tall) @min-[960px]:min-h-(--wide)" style={ROOM}>
+        {width > 0 && (
+          <Conduit
+            states={states}
+            step={step}
+            beats={where ? beats : []}
+            {...{ width, height, wide, r, thick, stops }}
+          />
+        )}
+        {width > 0 && broken >= 0 && <Lock at={stops[broken]} r={r + 9} />}
+        {width > 0 && step === "looking" && broken < 0 && <Sweep stops={stops} r={r + 9} />}
+        <ol className={width ? "" : "invisible"}>
+          {HOPS.map((hop, i) => {
+            const state = states[i];
+            const Drawn = hop === "device" && mobile ? DeviceMobile : ICONS[hop];
+            const { x, y } = stops[i];
+            return (
+              <li key={hop}>
+                <span
+                  aria-hidden
+                  className={cx(
+                    "absolute z-10 grid place-items-center rounded-full border-[1.5px] bg-panel transition-colors duration-300",
+                    state === "ok" && "border-signal text-fg",
+                    state === "broken" && "border-alarm text-alarm",
+                    state === "unsure" && "border-dashed border-dim text-dim",
+                    state === "beyond" && "border-edge text-dim/60",
+                  )}
+                  style={{ left: x - r, top: y - r, width: 2 * r, height: 2 * r }}
+                >
+                  <Drawn size={r - 2} weight="regular" className={state === "ok" || state === "broken" ? "lit" : ""} />
                 </span>
-                <span className={cx("mt-1 block truncate readout", state === "broken" ? "text-alarm" : "text-dim")}>
-                  {where ? detail(hop, c, state) : i ? "looking" : ""}
+                <span
+                  className={cx("absolute", wide ? "px-1 text-center" : "-translate-y-1/2")}
+                  style={
+                    wide
+                      ? { left: x - width / 12, top: y + r + 13, width: width / 6 }
+                      : { left: 118, top: y, width: Math.max(0, width - 118) }
+                  }
+                >
+                  <span className={cx("block leading-tight font-medium", state === "beyond" ? "text-dim" : "text-fg")}>
+                    {NAMES[hop]}
+                  </span>
+                  <span className={cx("mt-1 block truncate readout", state === "broken" ? "text-alarm" : "text-dim")}>
+                    {where ? detail(hop, c, state) : i ? "looking" : ""}
+                  </span>
+                  {where && state !== "broken" && <span className="sr-only">{SAID[state]}</span>}
                 </span>
-                {where && state !== "broken" && <span className="sr-only">{SAID[state]}</span>}
-              </span>
-            </li>
-          );
-        })}
-      </ol>
+              </li>
+            );
+          })}
+        </ol>
+      </div>
     </div>
   );
 }

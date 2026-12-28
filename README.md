@@ -1,4 +1,4 @@
-# Sharelook
+# Speed test
 
 A detective for your network. It tests your speed, follows your connection stop by stop, and tells you what is wrong
 with it. When the internet is gone it keeps working, and says why.
@@ -40,8 +40,9 @@ A page is not a program on your computer, and this one says so instead of guessi
 
 ## What it asks, and when
 
-There are no accounts, cookies, ads or analytics. Past results stay in your browser. But a network test has to talk to
-the network, and everyone it asks sees your address, as any site you open does.
+Nothing is collected: there are no accounts, cookies, ads or analytics, and past results stay in your browser. The
+footer says so. But a network test has to talk to the network, and everyone it asks sees your address, as any site you
+open does.
 
 | When | Who is asked | Why |
 | --- | --- | --- |
@@ -93,11 +94,24 @@ host these show no official status, and everything else works.
 
 For packet loss, set up [`desk/`](desk/README.md) and build with `NEXT_PUBLIC_FILES` set to its address.
 
+## Being found
+
+People don't search for a name they have never heard. They type "why is my internet so slow", so each of those questions
+has a page in `src/answers/answers.ts`: its own address, title and text, and the panel that answers it moved to the top.
+Everything is in the HTML before any script runs. The sitemap, the links between pages and the tests follow the list.
+
+To add a page, add an entry. Two rules: the app must really be able to find the answer, and the text must be of use to
+someone who never presses a button. Pages that only differ in a word or two are what search engines punish.
+
+`pnpm card` draws the picture that shared links show, from `src/site.ts`. The address in there goes into every
+canonical link and the sitemap, so it must be the one people visit.
+
 ## Find your way
 
 | Where | What |
 | --- | --- |
-| `src/site.ts` | the name, address and description: rename it here |
+| `src/site.ts` | the name, address and description: rename it here, then run `pnpm card` |
+| `src/answers/` | the text of the front page, and the questions that have a page of their own |
 | `src/session.ts` | the open case: what is known, what is being done, what was said |
 | `src/clues/` | small questions: router, names, address, UDP, Private Relay |
 | `src/speed/`, `src/witness/`, `src/court/` | the speed test, and what watches the line meanwhile |
@@ -108,4 +122,5 @@ For packet loss, set up [`desk/`](desk/README.md) and build with `NEXT_PUBLIC_FI
 
 ## Licence
 
-See [LICENSE](LICENSE).
+[AGPL-3.0](LICENSE). Use it, learn from it, change it. If you run a changed copy for others, show them its source too.
+The name, the icon and the vvhybe mark are not part of that: see [NOTICE](NOTICE), which also names what others made.

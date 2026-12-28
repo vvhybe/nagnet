@@ -1,9 +1,21 @@
+import { SITE } from "../../src/site";
 import { HOLE, expect, headline, order, test } from "./internet";
 
 test("opens in the frame of the vvhybe apps", async ({ home }) => {
-  await expect(home.getByRole("heading", { level: 1 })).toHaveText("sharelook");
+  await expect(home.getByRole("heading", { level: 1 })).toHaveText(SITE.title);
+  await expect(home.getByRole("link", { name: SITE.short, exact: true })).toHaveAttribute("href", "/");
   await expect(home.getByRole("link", { name: "source ↗" })).toHaveAttribute("href", /github\.com\/vvhybe/);
   await expect(home.getByRole("link", { name: "a vvhybe app" })).toHaveAttribute("href", "https://vvhybe.com");
+});
+
+test("collects nothing, as its footer says", async ({ home, net, context }) => {
+  const footer = home.getByRole("contentinfo");
+  await expect(footer).toContainText("I collect none of this.");
+  await expect(footer.getByRole("link", { name: "Who is asked, and why" })).toHaveAttribute("href", /#what-it-asks/);
+  await expect.poll(() => net.asked.length).toBeGreaterThan(20);
+  expect(await context.cookies()).toEqual([]);
+  // whoever counts visitors would be asked too
+  expect(net.asked.filter((host) => /analytics|insights|doubleclick|tagmanager|sentry|segment/.test(host))).toEqual([]);
 });
 
 test("says where the line breaks, and that it came back", async ({ home, net, context }) => {
@@ -22,9 +34,18 @@ test("a line that dies without the browser noticing is noticed by the watch", as
   net.gone = true;
   await expect(home.getByRole("log")).toContainText("The line went silent", { timeout: 20_000 });
   await expect(home.getByRole("complementary", { name: "Alerts" })).toHaveAttribute("data-alarm", "critical");
-  await expect(home).toHaveTitle("Critical: Your line");
   net.gone = false;
   await expect(home.getByRole("log")).toContainText("The line is back after", { timeout: 20_000 });
+});
+
+test("one lost question doesn't leave a working line accused", async ({ page, net }) => {
+  net.silent.add("dns.google");
+  await page.goto("/");
+  await expect(headline(page)).toHaveText("Some places answer and others don't", { timeout: 15_000 });
+  // most of it works: worth a word, not the red light
+  await expect(page.getByRole("complementary", { name: "Alerts" })).toHaveAttribute("data-alarm", "warning");
+  net.silent.clear();
+  await expect(headline(page)).toHaveText("The line is clear, end to end", { timeout: 15_000 });
 });
 
 test("measures the line both ways, and calls nothing measured that wasn't", async ({ home }) => {
@@ -74,7 +95,17 @@ test("trouble on the backbone is shouted from the top until someone has seen it"
   const alarm = page.getByRole("complementary", { name: "Alerts" });
   await expect(alarm).toContainText("Critical: Akamai. Major outage", { timeout: 20_000 });
   await expect(alarm).toHaveAttribute("data-alarm", "critical");
+  // the tab only takes the alarm's name while nobody looks at it: a search engine would keep that name
+  await expect(page).toHaveTitle(/^Internet speed test/);
+  const look = (hidden: boolean) =>
+    page.evaluate((hidden) => {
+      Object.defineProperty(document, "hidden", { value: hidden, configurable: true });
+      document.dispatchEvent(new Event("visibilitychange"));
+    }, hidden);
+  await look(true);
   await expect(page).toHaveTitle("Critical: Akamai");
+  await look(false);
+  await expect(page).toHaveTitle(/^Internet speed test/);
   expect((await alarm.boundingBox())!.y).toBe(0);
 
   await alarm.getByRole("button", { expanded: false }).click();

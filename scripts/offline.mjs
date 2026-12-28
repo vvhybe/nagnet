@@ -4,8 +4,21 @@ import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, relative, sep } from "node:path";
 
 const DIST = "dist";
-/** Never kept: the watch's tiny file must come from the network, and the rest isn't part of the page. */
-const LEFT_OUT = [/^beat\.txt$/, /^sw\.js$/, /^_headers$/, /^404/, /^_not-found/, /\.map$/, /\.txt$/];
+/**
+ * Never kept: the watch's tiny file must come from the network, and the rest isn't part of the page. The answers
+ * (src/answers) aren't kept either: without internet, sw.js opens the front page in their place, which does the same.
+ */
+const LEFT_OUT = [
+  /^(?!index\.).*\.html$/,
+  /^sitemap\.xml$/,
+  /^card\.png$/,
+  /^beat\.txt$/,
+  /^sw\.js$/,
+  /^_headers$/,
+  /^_not-found/,
+  /\.map$/,
+  /\.txt$/,
+];
 
 const files = readdirSync(DIST, { recursive: true, withFileTypes: true })
   .filter((f) => f.isFile())

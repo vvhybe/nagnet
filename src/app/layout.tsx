@@ -1,17 +1,13 @@
 import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
 import { SITE } from "../site";
+import { metaOf } from "./seo";
 import "./globals.css";
-
-const title = `${SITE.name}: ${SITE.tagline.toLowerCase()}`;
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE.url),
-  title,
-  description: SITE.description,
-  alternates: { canonical: "/" },
-  openGraph: { title, description: SITE.description, url: "/", siteName: SITE.name, type: "website" },
-  twitter: { card: "summary", title, description: SITE.description },
+  applicationName: SITE.name,
+  ...metaOf({ title: SITE.title, description: SITE.description, path: "/" }),
   icons: { icon: [{ url: "/icon.svg", type: "image/svg+xml" }], apple: "/icon-192.png" },
 };
 

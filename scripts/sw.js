@@ -6,7 +6,7 @@
 const VERSION = "__VERSION__";
 const FILES = __FILES__;
 
-const KEPT = `sharelook-${VERSION}`;
+const KEPT = `page-${VERSION}`;
 
 self.addEventListener("install", (e) => {
   // "reload" goes past the browser's own cache, so an old file never gets into a new version
@@ -20,7 +20,7 @@ self.addEventListener("install", (e) => {
 });
 
 self.addEventListener("activate", (e) => {
-  const old = (names) => names.filter((n) => n.startsWith("sharelook-") && n !== KEPT);
+  const old = (names) => names.filter((n) => n !== KEPT);
   e.waitUntil(
     caches
       .keys()
@@ -33,8 +33,9 @@ self.addEventListener("fetch", (e) => {
   const url = new URL(e.request.url);
   if (e.request.method !== "GET" || url.origin !== self.location.origin) return;
   const path = e.request.mode === "navigate" && url.pathname === "/" ? "/" : url.pathname;
-  if (!FILES.includes(path)) return;
-  e.respondWith(keptOr(path, e.request));
+  if (FILES.includes(path)) return e.respondWith(keptOr(path, e.request));
+  // another page of ours, and no internet to fetch it with: the front page investigates just as well
+  if (e.request.mode === "navigate") e.respondWith(fetch(e.request).catch(() => keptOr("/", e.request)));
 });
 
 async function keptOr(path, request) {

@@ -5,7 +5,7 @@ import type { Outage } from "./line";
 export type Run = Past & { provider: string | null };
 export type History = { runs: Run[]; outages: Outage[] };
 
-const KEY = "sharelook:history";
+const KEY = "speed-test:history";
 const KEEP = { runs: 60, outages: 200 };
 
 export const NOTHING: History = { runs: [], outages: [] };
