@@ -1,12 +1,9 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import Link from "next/link";
 import { Fragment, useEffect, useState, type ReactNode } from "react";
 import type { Part } from "../answers/answers";
-import { APP } from "../app";
 import { quality } from "../detective/quality";
-import { Frame } from "../frame/Frame";
 import { alerts, askAround, begin, investigate, type Session } from "../session";
 import { Activity } from "./Activity";
 import { Alarm } from "./Alarm";
@@ -14,6 +11,7 @@ import { Backbone } from "./Backbone";
 import { clock, cover, Panel } from "./bits";
 import { Connection } from "./Connection";
 import { Pill } from "./controls";
+import { Dressed } from "./Dressed";
 import { Servers, Session as LongSession } from "./Play";
 import { Security } from "./Security";
 import { Findings, Uses } from "./Findings";
@@ -132,14 +130,7 @@ export function App({ ask, first = "speed", answer, more }: Props) {
   return (
     <>
       <Alarm s={s} />
-      <Frame
-        app={APP}
-        brand={
-          <Link href="/" prefetch={false} className="py-1 text-base font-semibold">
-            {APP.name}
-          </Link>
-        }
-      >
+      <Dressed>
         <div className="w-full max-w-[1240px] space-y-4 text-base">
           {ask}
           <Verdict s={s} />
@@ -155,7 +146,7 @@ export function App({ ask, first = "speed", answer, more }: Props) {
             Press <Key>r</Key> to investigate, <Key>/</Key> to give an order.
           </p>
         </div>
-      </Frame>
+      </Dressed>
     </>
   );
 }

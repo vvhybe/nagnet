@@ -8,6 +8,15 @@ test("opens in the frame of the vvhybe apps", async ({ home }) => {
   await expect(home.getByRole("link", { name: "a vvhybe app" })).toHaveAttribute("href", "https://vvhybe.com");
 });
 
+test("an address that doesn't exist says so, in the same frame, and leads home", async ({ page, net }) => {
+  void net;
+  expect((await page.goto("/no-such-page"))?.status()).toBe(404);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("There is nothing here");
+  await expect(page.getByRole("contentinfo")).toContainText("I collect none of this.");
+  await page.getByRole("link", { name: "Back to the start" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(SITE.title);
+});
+
 test("collects nothing, as its footer says", async ({ home, net, context }) => {
   const footer = home.getByRole("contentinfo");
   await expect(footer).toContainText("I collect none of this.");

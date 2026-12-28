@@ -15,7 +15,7 @@ export const APP: AppInfo = {
   privacy: {
     kept: "Your results stay in this browser, and go when you clear its data.",
     asks: {
-      who: "A test has to ask somebody, though: Cloudflare, Google and the services above see your address, as any site you open does.",
+      who: "A test has to ask somebody, though: Cloudflare, Google and the services it checks see your address, as any site you open does.",
       more: `${SITE.repo}#what-it-asks-and-when`,
     },
   },

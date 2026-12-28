@@ -118,7 +118,8 @@ canonical link and the sitemap, so it must be the one people visit.
 | `src/detective/` | from clues to findings, scores and insults (`tongue.ts`) |
 | `src/status/` | the companies, how each is read, and the alerts |
 | `src/security/`, `src/games/`, `src/watch/` | known holes, game cities, long sessions |
-| `src/ui/`, `src/frame/` | the page, and the frame all vvhybe apps share |
+| `src/ui/` | the page |
+| `src/frame/` | the header and footer all vvhybe apps share. They are changed in the apps' template, and `pnpm frame` fetches them |
 
 ## Licence
 
