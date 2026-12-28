@@ -176,7 +176,8 @@ test("measures the line both ways, and calls nothing measured that wasn't", asyn
   await home.getByRole("button", { name: "investigate again" }).waitFor({ timeout: 45_000 });
   for (const way of ["Download", "Upload"]) expect(await figure(speed(way).first())).toBeGreaterThan(1);
   await expect(home.getByText("Packet loss").locator("../..")).toContainText("not measured");
-  await expect(home.getByText("Nothing holds it back").first()).toBeVisible();
+  // how good depends on the computer this runs on, which has to play the line as well: the unit tests hold the grades
+  await expect(home.getByText(/^(Nothing holds it back|Held back by )/)).toHaveCount(3);
 });
 
 for (const [what, ups, least] of [
