@@ -3,6 +3,13 @@
   Referrer-Policy: strict-origin-when-cross-origin
   Permissions-Policy: camera=(), microphone=(), geolocation=()
 
+/beat.txt
+  Cache-Control: no-store
+
+# a browser that asks for the page's keeper must get the newest one
+/sw.js
+  Cache-Control: no-cache
+
 # named after what is in them
 /_next/static/*
   Cache-Control: public, max-age=31536000, immutable

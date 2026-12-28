@@ -3,6 +3,7 @@ pnpm-lock.yaml
 dist/
 .next/
 next-env.d.ts
+src/world/data.ts
 test-results/
 playwright-report/
 .superpowers/

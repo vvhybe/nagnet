@@ -1,0 +1,7 @@
+{
+  "rules": [
+    {
+      "allowed": { "origins": ["https://wifi.vvhybe.app"], "methods": ["GET"] }
+    }
+  ]
+}

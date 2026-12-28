@@ -1,38 +1,52 @@
 {
-  "name": "app-template",
+  "name": "speed-test",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.2.0",
   "license": "AGPL-3.0-only",
   "type": "module",
   "packageManager": "pnpm@12.31.0+sha512.90cdfee8c65ef9820815252693b0ca14d16bb15283fb5729d82b37dc33c46f69a0dc2539c0cca8a7f737a5a1e20a351d630611ce0809504f824daa7e36f4b9d0",
   "scripts": {
-    "new": "node scripts/new.mjs",
     "dev": "next dev",
-    "build": "next build",
+    "build": "next build && node scripts/offline.mjs",
     "preview": "node scripts/serve.mjs dist 4180",
-    "pictures": "node scripts/pictures.mjs",
+    "card": "node scripts/card.mjs",
     "frame": "node scripts/frame.mjs",
     "lint": "eslint .",
     "typecheck": "next typegen && tsc --noEmit",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "check": "pnpm lint && pnpm typecheck && pnpm format:check",
-    "test": "playwright test"
+    "test": "vitest run && playwright test",
+    "knocks": "LIVE=1 playwright test --project live",
+    "trial": "playwright test --config playwright.lab.config.ts",
+    "trial:home": "node lab/home.ts",
+    "trial:phone": "node lab/phone.ts"
   },
   "dependencies": {
+    "@base-ui/react": "^1.10.0",
+    "@fontsource-variable/funnel-display": "^6.0.0",
     "@fontsource-variable/funnel-sans": "^6.0.0",
+    "@fontsource-variable/martian-mono": "^6.0.1",
+    "@phosphor-icons/react": "^2.1.10",
+    "d3-geo": "^3.1.2",
     "next": "16.5.3",
     "react": "^19.3.1",
-    "react-dom": "^19.3.1"
+    "react-dom": "^19.3.1",
+    "simple-icons": "^16.42.0",
+    "topojson-client": "^3.1.0",
+    "world-atlas": "^2.0.2"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
-    "@fontsource-variable/funnel-display": "^6.0.0",
     "@playwright/test": "^1.66.1",
     "@tailwindcss/postcss": "^4.3.5",
+    "@types/d3-geo": "^3.1.1",
+    "@types/geojson": "^7946.0.16",
     "@types/node": "^24.19.5",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
+    "@types/topojson-client": "^3.1.5",
+    "@types/topojson-specification": "^1.0.5",
     "eslint": "^10.17.0",
     "eslint-plugin-react-hooks": "^7.1.1",
     "globals": "^17.15.1",
@@ -41,6 +55,8 @@
     "prettier-plugin-tailwindcss": "^0.8.1",
     "tailwindcss": "^4.3.5",
     "typescript": "~5.9.3",
-    "typescript-eslint": "^8.77.0"
+    "typescript-eslint": "^8.77.0",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2"
   }
 }

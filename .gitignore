@@ -1,10 +1,10 @@
 node_modules/
 dist/
+.vite/
 .next/
 next-env.d.ts
 .playwright-mcp/
 test-results/
 playwright-report/
 *.tsbuildinfo
-.remember/
 .superpowers/

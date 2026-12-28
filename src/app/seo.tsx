@@ -1,35 +1,49 @@
 import type { Metadata } from "next";
-import { APP } from "../app";
+import { SITE } from "../site";
 
-const at = (path: string) => new URL(path, APP.url).href;
-
-/** What search engines and shared links show of a page. Each page needs its own title, description and path. */
+/** What search engines and shared links show of a page. */
 export function metaOf({ title, description, path }: { title: string; description: string; path: string }): Metadata {
-  const images = [{ url: "/card.png", width: 1200, height: 630, alt: `${APP.name}: ${title}` }];
+  const images = [{ url: "/card.png", width: 1200, height: 630, alt: `${SITE.name}: ${SITE.title}` }];
   return {
-    title: `${title} | vvhybe`,
+    title: `${title} | ${SITE.by}`,
     description,
     alternates: { canonical: path },
-    openGraph: { title, description, url: path, siteName: `vvhybe ${APP.name}`, type: "website", images },
+    openGraph: { title, description, url: path, siteName: SITE.name, type: "website", images },
     twitter: { card: "summary_large_image", title, description, images },
   };
 }
 
-/** The same for machines, in schema.org's words. On the front page only. */
-export function Facts({ description }: { description: string }) {
-  const site = { "@type": "WebSite", name: `vvhybe ${APP.name}`, alternateName: new URL(APP.url).host, url: at("/") };
-  const app = {
-    "@type": "WebApplication",
-    name: `vvhybe ${APP.name}`,
-    url: at("/"),
-    description,
-    image: at("/card.png"),
-    applicationCategory: "UtilitiesApplication",
-    operatingSystem: "Any",
-    isAccessibleForFree: true,
-    offers: { "@type": "Offer", price: 0, priceCurrency: "USD" },
-    author: { "@type": "Person", name: "Yassine Bouba", url: "https://vvhybe.com" },
-  };
-  const text = JSON.stringify({ "@context": "https://schema.org", "@graph": [site, app] }).replaceAll("<", "\\u003c");
+const at = (path: string) => new URL(path, SITE.url).href;
+/** The same for machines, in schema.org's words. */
+export function Facts({ of }: { of: Record<string, unknown> }) {
+  const text = JSON.stringify({ "@context": "https://schema.org", ...of }).replaceAll("<", "\\u003c");
   return <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: text }} />;
 }
+export const THE_SITE = {
+  "@type": "WebSite",
+  name: SITE.name,
+  // what Google may call the site instead, if it doesn't take the name
+  alternateName: [`${SITE.by} ${SITE.short}`, new URL(SITE.url).host],
+  url: at("/"),
+  description: SITE.description,
+};
+export const THE_APP = {
+  "@type": "WebApplication",
+  name: SITE.name,
+  url: at("/"),
+  description: SITE.description,
+  image: at("/card.png"),
+  applicationCategory: "UtilitiesApplication",
+  operatingSystem: "Any",
+  browserRequirements: "Needs JavaScript",
+  isAccessibleForFree: true,
+  offers: { "@type": "Offer", price: 0, priceCurrency: "USD" },
+  author: { "@type": "Person", name: "Yassine Bouba", url: "https://vvhybe.com" },
+};
+export const crumbs = (name: string, path: string) => ({
+  "@type": "BreadcrumbList",
+  itemListElement: [
+    { "@type": "ListItem", position: 1, name: SITE.name, item: at("/") },
+    { "@type": "ListItem", position: 2, name, item: at(path) },
+  ],
+});
