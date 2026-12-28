@@ -5,6 +5,7 @@ import { countOf, type Alert } from "../status/alerts";
 import type { Level } from "../status/read";
 import { BASE, COMPANIES, heard } from "../status/sources";
 import { ago, cx, LEVEL, Light, Out, plural } from "./bits";
+import { Num } from "./Num";
 import { Brand } from "./brands";
 
 const BACKBONE = COMPANIES.filter((c) => BASE.includes(c.group)).length;
@@ -159,7 +160,8 @@ const Counts = ({ all }: { all: Alert[] }) => (
     {countOf(all).map(({ level, n }) => (
       <span key={level} className="flex items-center gap-1">
         <LevelIcon level={level} />
-        {n}
+        <Num value={n} aria-hidden />
+        <span className="sr-only">{n}</span>
         <span className="sr-only"> {n === 1 ? LEVEL[level].word.toLowerCase() : LEVEL[level].many},</span>
       </span>
     ))}

@@ -17,8 +17,21 @@ Parts made by others, under their own licences:
 
   Funnel Display, Funnel Sans, Martian Mono    SIL Open Font License 1.1
   React, Next.js, Base UI, Phosphor Icons      MIT
+  NumberFlow                                   MIT
   d3-geo, topojson-client, world-atlas         ISC (the map: Natural Earth)
   Simple Icons                                 CC0 1.0
+
+The light behind the page, src/rays/, is NOT covered by the AGPL. It is made
+from Particle Rays, from React Bits, copyright (c) 2026 David Haz, and keeps
+its own licence, MIT with the Commons Clause: see src/rays/LICENSE.md. It may
+be used and changed as a part of an app, and may not be sold or given out by
+itself.
+
+Additional permission under section 7 of the GNU AGPL, version 3: you may
+combine the rest of this program with src/rays/, or with a changed version of
+it, and give out and run the result. The rest stays under the AGPL. Nothing
+else here needs that folder: a browser that can't draw it gets the light that
+src/app/globals.css paints, and so can a copy that leaves it out.
 
 The logos of the companies on the status boards belong to those companies.
 They are there to name them, and mean no endorsement in either direction.
