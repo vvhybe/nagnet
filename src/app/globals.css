@@ -1,0 +1,14 @@
+@import "tailwindcss";
+/* the ground every vvhybe app stands on */
+@import "../frame/theme.css";
+
+/* This app's own colours, type and motion go here. The frame dresses the app; it doesn't decide what it looks like. */
+
+@layer base {
+  /* night, or paper: on html too, for what shows when a phone pulls the page past its end */
+  html,
+  body {
+    background: var(--color-bg);
+    color: var(--color-fg);
+  }
+}

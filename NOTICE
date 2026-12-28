@@ -1,0 +1,16 @@
+vvhybe app template
+Copyright (c) 2026 Yassine Bouba (vvhybe)
+
+The source code is free software under the GNU Affero General Public License,
+version 3 only: see LICENSE. In short, and without replacing it: use it, read
+it, change it and share it. Whoever gives out a changed copy, or runs one for
+others over a network, has to offer them its source under the same licence.
+
+NOT covered, all rights reserved: the app icon, the picture for shared links
+(public/card.png), and the vvhybe name and mark. A copy of your own needs a
+name and an icon of its own.
+
+Parts made by others, under their own licences:
+
+  Funnel Sans, Funnel Display    SIL Open Font License 1.1
+  React, Next.js                 MIT

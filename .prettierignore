@@ -1,0 +1,12 @@
+# generated, or not ours to format
+pnpm-lock.yaml
+dist/
+.next/
+next-env.d.ts
+test-results/
+playwright-report/
+.superpowers/
+.remember/
+
+# prose keeps its own line breaks and tables
+*.md

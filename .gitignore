@@ -1,0 +1,10 @@
+node_modules/
+dist/
+.next/
+next-env.d.ts
+.playwright-mcp/
+test-results/
+playwright-report/
+*.tsbuildinfo
+.remember/
+.superpowers/
