@@ -1,3 +1,4 @@
+import { APP } from "../../src/app";
 import { SITE } from "../../src/site";
 import { HOLE, expect, headline, order, test } from "./internet";
 
@@ -5,26 +6,37 @@ test("opens in the frame of the vvhybe apps", async ({ home }) => {
   await expect(home.getByRole("heading", { level: 1 })).toHaveText(SITE.title);
   await expect(home.getByRole("link", { name: SITE.short, exact: true })).toHaveAttribute("href", "/");
   await expect(home.getByRole("link", { name: "source ↗" })).toHaveAttribute("href", /github\.com\/vvhybe/);
-  await expect(home.getByRole("link", { name: "a vvhybe app" })).toHaveAttribute("href", "https://vvhybe.com");
+  const footer = home.getByRole("contentinfo");
+  await expect(footer).toContainText("© 2026 vvhybe. No data collected.");
+  await expect(footer.getByRole("link")).toHaveText(["Home", "About", "Privacy", "License"]);
 });
 
 test("an address that doesn't exist says so, in the same frame, and leads home", async ({ page, net }) => {
   void net;
   expect((await page.goto("/no-such-page"))?.status()).toBe(404);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("There is nothing here");
-  await expect(page.getByRole("contentinfo")).toContainText("I collect none of this.");
+  await expect(page.getByRole("contentinfo")).toContainText("No data collected.");
   await page.getByRole("link", { name: "Back to the start" }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(SITE.title);
 });
 
 test("collects nothing, as its footer says", async ({ home, net, context }) => {
-  const footer = home.getByRole("contentinfo");
-  await expect(footer).toContainText("I collect none of this.");
-  await expect(footer.getByRole("link", { name: "Who is asked, and why" })).toHaveAttribute("href", /#what-it-asks/);
+  await expect(home.getByRole("contentinfo")).toContainText("No data collected.");
   await expect.poll(() => net.asked.length).toBeGreaterThan(20);
   expect(await context.cookies()).toEqual([]);
   // whoever counts visitors would be asked too
   expect(net.asked.filter((host) => /analytics|insights|doubleclick|tagmanager|sentry|segment/.test(host))).toEqual([]);
+});
+
+test("names everybody it asks, a click away, and the case stays open meanwhile", async ({ home }) => {
+  await order(home, "nonsense");
+  await home.getByRole("link", { name: "Privacy" }).click();
+  await expect(home.getByRole("heading", { level: 1 })).toHaveText("Privacy");
+  for (const { who } of APP.privacy!.asks!) await expect(home.getByRole("main")).toContainText(who);
+  await home.setViewportSize({ width: 320, height: 700 });
+  expect(await home.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+  await home.getByRole("contentinfo").getByRole("link", { name: "Home" }).click();
+  await expect(home.getByRole("log")).toContainText("nonsense");
 });
 
 test("says where the line breaks, and that it came back", async ({ home, net, context }) => {

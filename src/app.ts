@@ -10,13 +10,49 @@ export const APP: AppInfo = {
   original: false,
   url: SITE.url,
   icon: "/icon.svg",
-  licence: "AGPL-3.0",
-  // it must stay true: tests/e2e/page.spec.ts looks for cookies, and the README lists everybody who is asked
+  // The footer and /privacy say this. It must stay true: tests/e2e/page.spec.ts looks for cookies and counters, and
+  // whoever is asked for something new gets a line here.
   privacy: {
     kept: "Your results stay in this browser, and go when you clear its data.",
-    asks: {
-      who: "A test has to ask somebody, though: Cloudflare, Google and the services it checks see your address, as any site you open does.",
-      more: `${SITE.repo}#what-it-asks-and-when`,
-    },
+    asks: [
+      { who: "Cloudflare and Google", when: "On opening", why: "whether the line is up, and what your address is" },
+      { who: "The usual addresses of home routers", when: "On opening", why: "whether the router answers" },
+      {
+        who: "Made-up names under netlify.app and github.io",
+        when: "On opening",
+        why: "whether the name lookup works, and how fast",
+      },
+      {
+        who: "The services it lists, their status pages and their icons",
+        when: "On opening, then every 5 minutes",
+        why: "who is in trouble",
+      },
+      {
+        who: "Google's or Mozilla's version list, NVD, and CISA's list on GitHub",
+        when: "On opening",
+        why: "whether this browser is safe, and what is being attacked",
+      },
+      {
+        who: "This site, or Cloudflare when you run it on your own computer",
+        when: "Every second",
+        why: "whether the line went silent",
+      },
+      {
+        who: "speed.cloudflare.com",
+        when: "When you investigate",
+        why: "the speed test, up to 450 MB, or 37 MB with “save data” on",
+      },
+      {
+        who: "STUN servers of Cloudflare and Google, and Amazon's data centres",
+        when: "When you investigate",
+        why: "UDP, NAT and distances",
+      },
+      { who: "NVD, with the model you typed", when: "When you look up a router", why: "its known holes" },
+      {
+        who: "Shodan's InternetDB, with your address",
+        when: "Only when you press the button",
+        why: "what is open to everyone",
+      },
+    ],
   },
 };

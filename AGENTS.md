@@ -25,7 +25,7 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 - **Refined, never sloppy.** No pixel or 8-bit look, no pretend terminal, no emoji as icons. It works on a phone of
   320 px, with a keyboard, and in both light and dark.
 - **The footer's promise must be true.** Before adding anything that asks another server, or stores something, read
-  "What it asks, and when" in the README, and correct it and `src/app.ts`.
+  "What it asks, and when" in the README, and correct the list in `src/app.ts`: the privacy page is written from it.
 - **Every page** has one `h1`, a title and description of its own (`metaOf`), and a line in `src/app/sitemap.ts`. The
   text is there without scripts. A question that people type gets its page in `src/answers/answers.ts`.
 - **No private details** in code, pictures or commit messages: the repositories are public.

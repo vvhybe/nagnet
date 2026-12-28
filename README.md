@@ -40,22 +40,10 @@ A page is not a program on your computer, and this one says so instead of guessi
 
 ## What it asks, and when
 
-Nothing is collected: there are no accounts, cookies, ads or analytics, and past results stay in your browser. The
-footer says so. But a network test has to talk to the network, and everyone it asks sees your address, as any site you
-open does.
-
-| When | Who is asked | Why |
-| --- | --- | --- |
-| On opening | Cloudflare and Google, by number and by name | is the line up, and what is your address |
-| On opening | the usual addresses of home routers | does the router answer |
-| On opening | made-up names under netlify.app and github.io | does the name lookup work, and how fast is it |
-| On opening, then every 5 minutes | the status pages, and each service's icon | who is in trouble |
-| On opening | Google's or Mozilla's version list, NVD, CISA's list on GitHub | is this browser safe; what is being attacked |
-| Every second | this site, or Cloudflare when you run it on your own computer | the watch |
-| When you investigate | `speed.cloudflare.com` | the speed test, up to 450 MB, or 37 MB with "save data" |
-| When you investigate | STUN servers of Cloudflare and Google, Amazon's data centres | UDP and NAT, distances |
-| When you look up a router | NVD, with the model you typed | its known holes |
-| Only when you press the button | Shodan's InternetDB, with your address | what is open to everyone |
+Nothing is collected: there are no accounts, cookies, ads or analytics, and past results stay in your browser. But a
+network test has to talk to the network, and everyone it asks sees your address, as any site you open does. All of them,
+with when and why, are on [the privacy page](https://speed.vvhybe.app/privacy). It is written from the list in
+`src/app.ts`: whoever is asked for something new gets a line there.
 
 Where the browser tells that you are on mobile data or saving it, the statuses, services and holes wait until you ask.
 
