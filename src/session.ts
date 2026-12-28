@@ -21,7 +21,7 @@ import type { Phase, SpeedNote } from "./speed/speed.worker";
 import { alertsNow, type Alert } from "./status/alerts";
 import { keepSeen, readSeen } from "./status/seen";
 import { lookNearby } from "./status/nearby";
-import { BOARDS, readGithubPast, readOfficials, type Officials, type Record90 } from "./status/sources";
+import { BOARDS, heard, readGithubPast, readOfficials, type Officials, type Record90 } from "./status/sources";
 import { keepHistory, NOTHING, readHistory, type History } from "./watch/history";
 import { minuteOf, steadiness, type Minute } from "./watch/steady";
 import { follow, isOut, lasted, silentSince, type Outage } from "./watch/line";
@@ -64,7 +64,6 @@ export type Session = {
   watchingSince: number | null;
   outage: Outage | null;
   history: History;
-  /** When the companies' own status was last read, and what GitHub keeps of its past. */
   /** The watch, minute by minute, for as long as the page is open. */
   minutes: Minute[];
   safety: Safety;
@@ -72,6 +71,7 @@ export type Session = {
   kind: boolean;
   /** The alerts that were seen, by name: they no longer shout. */
   seen: string[];
+  /** When the companies' own status was last read, and what GitHub keeps of its past. */
   officialAt: number | null;
   github: Record90 | null;
   light: boolean;
@@ -250,7 +250,7 @@ async function askAroundNow() {
   const now = alertsNow({ official, boards: BOARDS, nearby: state.case.nearby }).filter((a) => a.level !== "info");
   const news = now.filter((a) => !known?.has(a.id));
   for (const a of news) say(`${a.who}, officially: ${a.title}.`, a.level === "warning" ? "warn" : "bad");
-  if (!known && !news.length) say("No company reports trouble on its status page.", "good");
+  if (!known && !news.length && heard(official)) say("No company reports trouble on its status page.", "good");
   known = new Set(now.map((a) => a.id));
   const github = official.GitHub;
   if (github) set({ github: await readGithubPast(github.parts.map((p) => p.id)) });
@@ -326,6 +326,11 @@ export async function investigate() {
 
     const { speed, steady } = await testSpeed(state.light, hear);
     learn({ speed, steady });
+    // the watch looks away during a test, so a line that died in it is found out here, before anyone is called over it
+    if ((silent() !== null || !navigator.onLine) && isOut((await look({ aloud: false })).kind)) {
+      set({ trouble: "The line broke in the middle of the test." });
+      return;
+    }
     const n = numbers(state.case);
     if (n.down === null && n.up === null) set({ trouble: state.trouble ?? "The test servers didn't answer." });
     else {

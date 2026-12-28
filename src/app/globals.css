@@ -40,6 +40,8 @@
   --ok: #37d67a;
   --on-critical: #070708;
   --panel: #0d0d0f;
+  /* the pane right under the light lets some of it through */
+  --pane: color-mix(in oklab, var(--panel) 70%, transparent);
   --glow: 1;
 }
 @media (prefers-color-scheme: light) {
@@ -86,6 +88,84 @@
   summary::-webkit-details-marker {
     display: none;
   }
+}
+
+/*
+ * The light behind the page (src/ui/Light.tsx). A painted one is there from the first moment, and wherever the moving
+ * one can't be drawn. It scrolls away with the top of the page: nothing moves behind what is read further down.
+ */
+.light {
+  --beam: #8f8d86;
+  --from: 50%;
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: -1;
+  height: clamp(560px, 100svh, 1000px);
+  overflow: hidden;
+  pointer-events: none;
+}
+.light[data-line="clear"] {
+  --beam: var(--signal);
+}
+.light[data-line="partly"] {
+  --beam: var(--alert);
+}
+.light[data-line="cut"] {
+  --beam: var(--critical);
+}
+.light::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    min(40rem, 90%) 78% at var(--from) 0,
+    color-mix(in oklab, var(--beam) 30%, transparent),
+    transparent
+  );
+  transition: opacity 900ms ease;
+}
+.light:has(canvas[data-on])::before {
+  opacity: 0;
+}
+/* over "the internet", the last stop of the line as it is drawn on a wide page (src/ui/glow.ts) */
+@media (min-width: 1050px) {
+  .light {
+    --from: min(50% + (min(1240px, 100vw - 32px) - 58px) * 5 / 12, 100% - 230px);
+  }
+  /* the header's link has its corner in the shade, or it couldn't be read */
+  .light::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(
+      15rem 6.5rem at 100% 1.75rem,
+      color-mix(in oklab, var(--color-bg) 88%, transparent) 30%,
+      transparent
+    );
+  }
+}
+.light canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+/* news takes the place of what was there: it comes into focus */
+.arrive {
+  animation: arrive 260ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+@keyframes arrive {
+  from {
+    opacity: 0;
+    filter: blur(6px);
+  }
+}
+
+/* a number whose digits roll (src/ui/Num.tsx) */
+.num {
+  --number-flow-mask-height: 0.18em;
+  font-variant-numeric: tabular-nums;
 }
 
 /* small and narrow: a readout, not a paragraph */

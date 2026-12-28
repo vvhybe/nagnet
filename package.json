@@ -27,6 +27,7 @@
     "@fontsource-variable/funnel-display": "^6.0.0",
     "@fontsource-variable/funnel-sans": "^6.0.0",
     "@fontsource-variable/martian-mono": "^6.0.1",
+    "@number-flow/react": "^0.6.2",
     "@phosphor-icons/react": "^2.1.10",
     "d3-geo": "^3.1.2",
     "next": "16.5.3",

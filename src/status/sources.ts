@@ -320,6 +320,10 @@ export async function readOfficials(tell: (name: string, told: Official) => void
   return Object.fromEntries(await Promise.all(all));
 }
 
+/** How many of the companies the others stand on have said how they are. Those that didn't may be well or not. */
+export const heard = (official: Officials | null): number =>
+  COMPANIES.filter((c) => BASE.includes(c.group) && c.boards.every((b) => official?.[b.name])).length;
+
 export type Record90 = { incidents: Incident[] | null; uptime: Record<string, Uptime> | null };
 /**
  * What GitHub's page keeps of the past: its incidents, and ninety days of each part. The second is what its own page is
