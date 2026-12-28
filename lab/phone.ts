@@ -1,6 +1,6 @@
+import { spawn } from "node:child_process";
 import { networkInterfaces } from "node:os";
 import { createInterface } from "node:readline";
-import { createServer } from "vite";
 import { buildLab, openLab } from "./lab.ts";
 
 /*
@@ -18,17 +18,10 @@ if (!address) throw new Error("no address in a home network; give one: pnpm tria
 
 await buildLab();
 const lab = await openLab("phone", address);
-const server = await createServer({
-  mode: "lab",
-  logLevel: "error",
-  cacheDir: "node_modules/.vite-lab-phone",
-  server: { host: address, port: 4181, hmr: false },
-  define: {
-    "import.meta.env.VITE_BEAT": JSON.stringify(lab.beat),
-    "import.meta.env.VITE_FILES": JSON.stringify(lab.files),
-  },
+const server = spawn("pnpm", ["exec", "next", "dev", "-H", address, "-p", "4181"], {
+  env: { ...process.env, NEXT_PUBLIC_BEAT: lab.beat, NEXT_PUBLIC_FILES: lab.files },
+  stdio: ["ignore", "ignore", "inherit"],
 });
-await server.listen();
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const orders: Record<string, [string, () => Promise<unknown>]> = {
@@ -62,7 +55,8 @@ lines.on("line", (line) => {
   );
 });
 lines.on("close", async () => {
-  await Promise.all([lab.down(), server.close()]);
+  server.kill();
+  await lab.down();
   process.exit(0);
 });
 process.on("SIGINT", () => lines.close());

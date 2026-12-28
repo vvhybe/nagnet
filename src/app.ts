@@ -1,11 +1,13 @@
 import type { AppInfo } from "./frame/Frame";
+import { SITE } from "./site";
 
+/** What the shared frame says about this app. */
 export const APP: AppInfo = {
-  name: "speed test",
-  line: "A premium network speed and reliability test.",
+  name: SITE.name.toLowerCase(),
+  line: SITE.tagline,
   built: "2026-12",
-  repo: "https://github.com/vvhybe/wifi",
+  repo: SITE.repo,
   original: false,
-  url: "https://speed.vvhybe.app",
-  icon: "/icon-192.png",
+  url: SITE.url,
+  icon: "/icon.svg",
 };

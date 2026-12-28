@@ -1,5 +1,4 @@
 import { epoch, type Clock, type Span } from "./evidence";
-import PulseWorker from "./pulse.worker?worker&inline";
 import { TICK_MS } from "./tick";
 
 /*
@@ -31,7 +30,7 @@ export function stallsIn(ticks: Tick[]): Span[] {
 }
 
 export function watchStalls(clock: Clock): { spans(): Span[]; close(): void } {
-  const worker = new PulseWorker();
+  const worker = new Worker(new URL("./pulse.worker.ts", import.meta.url), { type: "module" });
   const ticks: Tick[] = [];
   worker.addEventListener("message", ({ data }: MessageEvent<number>) => {
     ticks.push({ sent: data, got: epoch() });
