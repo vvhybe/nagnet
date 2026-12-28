@@ -56,3 +56,20 @@ export async function relay(name: string): Promise<Response> {
     return new Response(e instanceof Error ? e.message : String(e), { status: 502 });
   }
 }
+
+/** For everybody who asks within this time, a company is asked once. */
+const FRESH_MS = 60_000;
+/** Some turn us away when they are asked too often. For as long as this, their last word counts then. */
+const LAST_WORD_S = 600;
+const READ_AT = "x-read-at";
+
+/** The same, asked on behalf of many. `cache` is Cloudflare's, and `key` an address of our own. */
+export async function relayOnce(name: string, key: string, cache: Pick<Cache, "match" | "put">): Promise<Response> {
+  const last = await cache.match(key);
+  if (last && Date.now() - Number(last.headers.get(READ_AT)) < FRESH_MS) return last;
+  const told = await relay(name);
+  if (!told.ok) return last ?? told;
+  const headers = { "cache-control": `public, max-age=${LAST_WORD_S}`, [READ_AT]: String(Date.now()) };
+  await cache.put(key, Response.json(await told.clone().json(), { headers }));
+  return told;
+}
