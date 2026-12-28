@@ -105,8 +105,55 @@ test("a service that is down and says so isn't blamed on you", async ({ page, ne
   await expect(page.locator("[data-finding]", { hasText: "Discord is down, and it isn't you" })).toBeVisible({
     timeout: 20_000,
   });
-  const row = page.getByRole("listitem").filter({ hasText: "Discord" }).filter({ hasText: "no answer" });
-  await expect(row.getByRole("link")).toHaveAttribute("href", /discordstatus\.com/);
+  await page.getByRole("button", { name: /^Discord/ }).click();
+  const more = page.getByRole("dialog", { name: "Discord" });
+  await expect(more).toContainText("no answer");
+  await expect(more.getByRole("link", { name: "status page ↗" })).toHaveAttribute("href", /discordstatus\.com/);
+});
+
+test("what an ad blocker stops isn't held against the service", async ({ page, net }) => {
+  await net.blocked(["discord.com", "teams.microsoft.com"]);
+  await page.goto("/");
+  await expect(page.locator("[data-finding]", { hasText: "2 services are blocked on your side" })).toBeVisible({
+    timeout: 20_000,
+  });
+  await expect(page.getByRole("button", { name: /^Discord/ })).toContainText("blocked");
+  // a company is one row, whatever it is that was blocked of it
+  const microsoft = page.getByRole("button", { name: /^Microsoft/ });
+  await expect(microsoft).toHaveCount(1);
+  await expect(microsoft).toContainText("Teams: blocked");
+  await expect(page.getByRole("button", { name: /no answer/ })).toHaveCount(0);
+  await microsoft.focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("dialog", { name: "Microsoft" })).toContainText("The question never left");
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+});
+
+test("a phone only shows who isn't well, and the rest when asked", async ({ page, net }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  net.silent.add("discord.com");
+  await page.goto("/");
+  const row = (name: RegExp) => page.getByRole("button", { name });
+  await expect(row(/^Discord/)).toContainText("no answer", { timeout: 20_000 });
+  await expect(row(/^Reddit/)).toBeHidden();
+  await row(/^6 more are well/).press("Enter");
+  await expect(row(/^Reddit/)).toBeVisible();
+  // what lies behind a row fits too
+  await row(/^Meta/).click();
+  await expect(page.getByRole("dialog", { name: "Meta" })).toContainText("WhatsApp");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+});
+
+test("a provider that goes dark is seen from outside", async ({ page, net }) => {
+  net.dark = 0.6;
+  net.late.add("cloudflare-dns.com"); // who the visitor is comes last: the provider is asked about all the same
+  await page.goto("/");
+  const alarm = page.getByRole("complementary", { name: "Alerts" });
+  await expect(alarm).toContainText("Critical: Your provider. 60% of its networks have gone silent", {
+    timeout: 20_000,
+  });
+  await expect(page.getByRole("button", { name: /^Morocco/ })).toContainText("reachable");
 });
 
 test("trouble on the backbone is shouted from the top until someone has seen it", async ({ page, net }) => {
@@ -141,7 +188,7 @@ test("trouble on the backbone is shouted from the top until someone has seen it"
   await alarm.getByRole("button", { name: "got it" }).click();
   await expect(alarm).toHaveAttribute("data-alarm", "quiet");
   await page.reload();
-  await expect(page.getByRole("link", { name: /Akamai.*Major outage/ })).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByRole("button", { name: /Akamai.*Major outage/ })).toBeVisible({ timeout: 20_000 });
   await expect(alarm).toHaveAttribute("data-alarm", "quiet");
 });
 

@@ -28,6 +28,11 @@ export const APP: AppInfo = {
         why: "who is in trouble",
       },
       {
+        who: "Georgia Tech's IODA, with the number of your provider and your country",
+        when: "On opening, then every 5 minutes",
+        why: "whether your provider or your whole country has gone silent",
+      },
+      {
         who: "Google's or Mozilla's version list, NVD, and CISA's list on GitHub",
         when: "On opening",
         why: "whether this browser is safe, and what is being attacked",

@@ -1,5 +1,4 @@
 import { Popover } from "@base-ui/react/popover";
-import { Tooltip } from "@base-ui/react/tooltip";
 import type { ComponentProps, ReactElement, ReactNode } from "react";
 import { cx } from "./bits";
 
@@ -103,16 +102,24 @@ export function Hint({ about, children }: { about: string; children: ReactNode }
   );
 }
 
-export const Tips = Tooltip.Provider;
-export function Tip({ says, render, children }: { says: ReactNode; render: ReactElement; children: ReactNode }) {
+/** What lies behind a row: opens on a press, and closes on Escape or a press beside it. */
+export function Drop({ title, trigger, children }: { title: string; trigger: ReactElement; children: ReactNode }) {
   return (
-    <Tooltip.Root>
-      <Tooltip.Trigger render={render}>{children}</Tooltip.Trigger>
-      <Tooltip.Portal>
-        <Tooltip.Positioner sideOffset={8} className="z-50">
-          <Tooltip.Popup className={BUBBLE}>{says}</Tooltip.Popup>
-        </Tooltip.Positioner>
-      </Tooltip.Portal>
-    </Tooltip.Root>
+    <Popover.Root>
+      <Popover.Trigger render={trigger} />
+      <Popover.Portal>
+        <Popover.Positioner sideOffset={4} align="start" collisionPadding={12} className="z-50">
+          <Popover.Popup
+            className={cx(
+              BUBBLE,
+              "max-h-(--available-height) w-92 max-w-[calc(100vw-1.5rem)]! overflow-y-auto overscroll-contain shadow-[0_16px_40px_rgb(0_0_0/0.35)]",
+            )}
+          >
+            <Popover.Title className="mb-2 text-base font-medium">{title}</Popover.Title>
+            {children}
+          </Popover.Popup>
+        </Popover.Positioner>
+      </Popover.Portal>
+    </Popover.Root>
   );
 }

@@ -1,3 +1,4 @@
+import { boardOf } from "../status/sources";
 import { isApple, isExit } from "../clues/apple";
 import { coloOf } from "../status/read";
 import { places } from "../world/places";
@@ -197,14 +198,27 @@ const list = (names: string[]) =>
 
 /** Services that don't answer from here: theirs to repair if they say so themselves, and otherwise something nearer. */
 function silences(c: Case): Finding[] {
-  const services = c.services ?? [];
+  const all = c.services ?? [];
+  const blocked = all.filter((s) => s.blocked).map((s) => s.name);
+  const services = all.filter((s) => !s.blocked);
+  const found: Finding[] = [];
+  if (blocked.length)
+    found.push({
+      id: "blocked",
+      weight: "note",
+      confidence: "likely",
+      title: `${blocked.length === 1 ? "A service is" : `${blocked.length} services are`} blocked on your side`,
+      detail: `${list(blocked)}: the question failed on the spot, before it could have reached anyone. So nothing is known about ${blocked.length === 1 ? "it" : "them"}, good or bad.`,
+      because: [`${services.filter((s) => s.ok).length} others answered. These failed within a few milliseconds.`],
+      fix: "If you want them checked, let this page past your ad blocker, tracking protection or name filter.",
+    });
   const silent = services.filter((s) => !s.ok).map((s) => s.name);
-  if (!silent.length || silent.length >= services.length / 2) return [];
-  const admits = (name: string) => ["trouble", "outage"].includes(c.official?.[name]?.health ?? "");
-  const fine = (name: string) => c.official?.[name]?.health === "ok";
+  if (!silent.length || silent.length >= services.length / 2) return found;
+  const official = (name: string) => c.official?.[boardOf(name)];
+  const admits = (name: string) => ["trouble", "outage"].includes(official(name)?.health ?? "");
+  const fine = (name: string) => official(name)?.health === "ok";
   const theirs = silent.filter(admits);
   const ours = silent.filter((name) => !admits(name));
-  const found: Finding[] = [];
   if (theirs.length)
     found.push({
       id: "theirs",
@@ -212,7 +226,7 @@ function silences(c: Case): Finding[] {
       confidence: "likely",
       title: `${list(theirs)} ${theirs.length === 1 ? "is" : "are"} down, and it isn't you`,
       detail: `${theirs.length === 1 ? "It doesn't" : "They don't"} answer from here, and the official status page reports trouble. Nothing on your side needs repair.`,
-      because: theirs.map((name) => `${name} says: ${c.official![name]!.says}.`),
+      because: theirs.map((name) => `${boardOf(name)} says: ${official(name)!.says}.`),
       fix: "Wait for them. The link beside the service leads to its status page.",
     });
   if (ours.length) {

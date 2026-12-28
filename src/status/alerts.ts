@@ -1,3 +1,4 @@
+import type { Nearby } from "./nearby";
 import { coloOf, LEVELS, type Health, type Incident, type Level, type Official } from "./read";
 
 /*
@@ -37,20 +38,23 @@ export const countOf = (all: Alert[]) =>
     return n ? [{ level, n }] : [];
   });
 
-type Company = { name: string; page?: string; group: string };
+type Board = { name: string; page?: string; base?: boolean };
 export function alertsNow(o: {
   official: Record<string, Official | null> | null;
-  companies: Company[];
+  boards: Board[];
+  /** What was measured of the visitor's own provider and country. */
+  nearby?: Nearby | null;
   /** The Cloudflare data centre this visitor reaches. The others are its own business. */
   colo?: string | null;
   /** The visitor's own line, when something is wrong with it. `out`: nothing gets through. */
   line?: { title: string; since: number; out: boolean } | null;
 }): Alert[] {
-  const theirs = o.companies.flatMap(({ name, page, group }) =>
+  const theirs = o.boards.flatMap(({ name, page, base }) =>
     alertsOf(name, o.official?.[name], page ?? null)
       // work on what the internet stands on is news; work on one app is not
-      .filter((a) => group === "Backbone" || a.level !== "info"),
+      .filter((a) => base || a.level !== "info"),
   );
+  theirs.push(...alertsOf("Your provider", o.nearby?.provider), ...alertsOf("Your country", o.nearby?.country));
   const near = o.colo && o.official?.Cloudflare?.parts.find((p) => coloOf(p) === o.colo);
   if (near && near.health !== "ok") {
     const title = `${near.name}, the data centre you reach, is ${near.health === "maintenance" ? "in repair" : "in trouble"}`;
