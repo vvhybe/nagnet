@@ -1,0 +1,180 @@
+import { SITE } from "../../src/site";
+import { HOLE, expect, headline, order, test } from "./internet";
+
+test("opens in the frame of the vvhybe apps", async ({ home }) => {
+  await expect(home.getByRole("heading", { level: 1 })).toHaveText(SITE.title);
+  await expect(home.getByRole("link", { name: SITE.short, exact: true })).toHaveAttribute("href", "/");
+  await expect(home.getByRole("link", { name: "source ↗" })).toHaveAttribute("href", /github\.com\/vvhybe/);
+  await expect(home.getByRole("link", { name: "a vvhybe app" })).toHaveAttribute("href", "https://vvhybe.com");
+});
+
+test("collects nothing, as its footer says", async ({ home, net, context }) => {
+  const footer = home.getByRole("contentinfo");
+  await expect(footer).toContainText("I collect none of this.");
+  await expect(footer.getByRole("link", { name: "Who is asked, and why" })).toHaveAttribute("href", /#what-it-asks/);
+  await expect.poll(() => net.asked.length).toBeGreaterThan(20);
+  expect(await context.cookies()).toEqual([]);
+  // whoever counts visitors would be asked too
+  expect(net.asked.filter((host) => /analytics|insights|doubleclick|tagmanager|sentry|segment/.test(host))).toEqual([]);
+});
+
+test("says where the line breaks, and that it came back", async ({ home, net, context }) => {
+  net.gone = true;
+  await context.setOffline(true);
+  await expect(headline(home)).toHaveText("This device isn't connected to any network", { timeout: 15_000 });
+  await expect(home.getByRole("heading", { name: "What to do, in this order" })).toBeVisible();
+  net.gone = false;
+  await context.setOffline(false);
+  await expect(headline(home)).toContainText("The line is clear", { timeout: 15_000 });
+  await expect(home.getByRole("log")).toContainText("The line is back after");
+});
+
+test("a line that dies without the browser noticing is noticed by the watch", async ({ home, net }) => {
+  await home.waitForTimeout(3000); // some answers first: silence is only news after them
+  net.gone = true;
+  await expect(home.getByRole("log")).toContainText("The line went silent", { timeout: 20_000 });
+  await expect(home.getByRole("complementary", { name: "Alerts" })).toHaveAttribute("data-alarm", "critical");
+  net.gone = false;
+  await expect(home.getByRole("log")).toContainText("The line is back after", { timeout: 20_000 });
+});
+
+test("one lost question doesn't leave a working line accused", async ({ page, net }) => {
+  net.silent.add("dns.google");
+  await page.goto("/");
+  await expect(headline(page)).toHaveText("Some places answer and others don't", { timeout: 15_000 });
+  // most of it works: worth a word, not the red light
+  await expect(page.getByRole("complementary", { name: "Alerts" })).toHaveAttribute("data-alarm", "warning");
+  net.silent.clear();
+  await expect(headline(page)).toHaveText("The line is clear, end to end", { timeout: 15_000 });
+});
+
+test("measures the line both ways, and calls nothing measured that wasn't", async ({ home }) => {
+  test.setTimeout(60_000);
+  const speed = (name: string) =>
+    home.locator("section", { has: home.getByRole("heading", { name, exact: true }) }).locator("p span");
+  await expect(speed("Download").first()).toHaveText("--");
+  await home.getByRole("button", { name: "save data" }).click();
+  await home.getByRole("button", { name: "investigate" }).click();
+  await expect(headline(home)).toHaveText("Filling the way down", { timeout: 15_000 });
+  await home.getByRole("button", { name: "investigate again" }).waitFor({ timeout: 45_000 });
+  for (const way of ["Download", "Upload"]) expect(Number(await speed(way).first().innerText())).toBeGreaterThan(1);
+  await expect(home.getByText("Packet loss").locator("../..")).toContainText("not measured");
+  await expect(home.getByText("Nothing holds it back").first()).toBeVisible();
+});
+
+for (const [what, ups, least] of [
+  ["one dead connection doesn't cost the whole upload", ["dead"], 5],
+  // the first piece pays for opening the connection, and says little about the line
+  ["a slow start and a dead connection don't pass for a slow line", ["late", "dead"], 25],
+] as const)
+  test(what, async ({ home, net }) => {
+    test.setTimeout(60_000);
+    net.ups.push(...ups);
+    await home.getByRole("button", { name: "save data" }).click();
+    await home.getByRole("button", { name: "investigate" }).click();
+    await home.getByRole("button", { name: "investigate again" }).waitFor({ timeout: 45_000 });
+    const upload = home.locator("section", { has: home.getByRole("heading", { name: "Upload", exact: true }) });
+    expect(Number(await upload.locator("p span").first().innerText())).toBeGreaterThan(least);
+  });
+
+test("a service that is down and says so isn't blamed on you", async ({ page, net }) => {
+  net.silent.add("discord.com");
+  net.says.set("discordstatus.com", { indicator: "critical", description: "Major outage" });
+  await page.goto("/");
+  await expect(page.locator("[data-finding]", { hasText: "Discord is down, and it isn't you" })).toBeVisible({
+    timeout: 20_000,
+  });
+  const row = page.getByRole("listitem").filter({ hasText: "Discord" }).filter({ hasText: "no answer" });
+  await expect(row.getByRole("link")).toHaveAttribute("href", /discordstatus\.com/);
+});
+
+test("trouble on the backbone is shouted from the top until someone has seen it", async ({ page, net }) => {
+  net.says.set("www.akamaistatus.com", { indicator: "critical", description: "Major outage" });
+  net.says.set("status.digitalocean.com", { indicator: "minor", description: "Slow in one region" });
+  await page.goto("/");
+  const alarm = page.getByRole("complementary", { name: "Alerts" });
+  await expect(alarm).toContainText("Critical: Akamai. Major outage", { timeout: 20_000 });
+  await expect(alarm).toHaveAttribute("data-alarm", "critical");
+  // the tab only takes the alarm's name while nobody looks at it: a search engine would keep that name
+  await expect(page).toHaveTitle(/^Internet speed test/);
+  const look = (hidden: boolean) =>
+    page.evaluate((hidden) => {
+      Object.defineProperty(document, "hidden", { value: hidden, configurable: true });
+      document.dispatchEvent(new Event("visibilitychange"));
+    }, hidden);
+  await look(true);
+  await expect(page).toHaveTitle("Critical: Akamai");
+  await look(false);
+  await expect(page).toHaveTitle(/^Internet speed test/);
+  expect((await alarm.boundingBox())!.y).toBe(0);
+
+  await alarm.getByRole("button", { expanded: false }).click();
+  await expect(alarm.getByRole("listitem")).toHaveText([
+    /Critical.*Akamai/,
+    /Warning.*DigitalOcean.*Slow in one region/,
+  ]);
+  await page.keyboard.press("Escape");
+  await expect(alarm.getByRole("listitem")).toHaveCount(0);
+
+  // seen: it steps back, and stays so on the next visit, while the window on the board stays lit
+  await alarm.getByRole("button", { name: "got it" }).click();
+  await expect(alarm).toHaveAttribute("data-alarm", "quiet");
+  await page.reload();
+  await expect(page.getByRole("link", { name: /Akamai.*Major outage/ })).toBeVisible({ timeout: 20_000 });
+  await expect(alarm).toHaveAttribute("data-alarm", "quiet");
+});
+
+test("a browser with a hole that is being used is shouted about", async ({ page, net }) => {
+  net.holes = [HOLE];
+  await page.goto("/");
+  const alarm = page.getByRole("complementary", { name: "Alerts" });
+  await expect(alarm).toContainText(/Critical: Your browser\. Chrome \d+ has a hole that attackers are using/, {
+    timeout: 20_000,
+  });
+  const safety = page.locator("section", { has: page.getByRole("heading", { name: "This browser" }) }).last();
+  await expect(safety.getByRole("link", { name: "CVE-2026-0001" })).toHaveAttribute("href", /nvd\.nist\.gov/);
+});
+
+test("looks up a router, and asks a stranger about you only when told to", async ({ home, net }) => {
+  await home.getByLabel(/can't see what router/).fill("Archer AX21");
+  await home.getByRole("button", { name: "look it up" }).click();
+  await expect(home.getByText("1 known hole for “Archer AX21”, 1 used in attacks.")).toBeVisible();
+  await expect(home.getByText("Example Router Command Injection")).toBeVisible();
+
+  expect(net.asked).not.toContain("internetdb.shodan.io");
+  await home.getByRole("button", { name: "look from outside" }).click();
+  await expect(home.getByText("Remote login in plain text (Telnet)")).toBeVisible();
+  expect(net.asked).toContain("internetdb.shodan.io");
+});
+
+test("the detective is rude until he is asked to be nice, and remembers it", async ({ home }) => {
+  const status = home.getByRole("status").first();
+  const polite = home.getByRole("button", { name: "tell me what you really think" });
+  const said = async () => (await status.locator("p").allInnerTexts()).join("\n");
+  const rude = await said();
+  await home.getByRole("button", { name: "be nice" }).click();
+  await expect(polite).toBeVisible();
+  expect((await said()).length).toBeLessThan(rude.length);
+  await home.reload();
+  await expect(polite).toBeVisible();
+});
+
+test("the console takes orders, and hides addresses when asked", async ({ home }) => {
+  const log = home.getByRole("log");
+  await order(home, "whoami");
+  await expect(log).toContainText("203.0.113.7");
+  await home.getByRole("button", { name: "hide addresses" }).click();
+  await expect(log).not.toContainText("203.0.113.7");
+  await order(home, "nonsense");
+  await expect(log).toContainText("No such command: nonsense");
+});
+
+for (const [name, width] of [
+  ["a small phone", 320],
+  ["a tablet", 820],
+] as const)
+  test(`fits ${name}`, async ({ home }) => {
+    await home.setViewportSize({ width, height: 800 });
+    await expect(home.getByText("the internet", { exact: true })).toBeVisible();
+    expect(await home.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+  });
