@@ -65,11 +65,11 @@ Pictures and times are from runs on 29 December 2026:
 | --- | --- | --- | --- |
 | `cable` | the cable is pulled | This device isn't connected to any network | 2.8 s |
 | `no-address-at-all` | the device loses every address | This device isn't connected to any network | 1.8 s |
-| `address` | the router hands out no address | Connected, but the router gave this device no address | 6.4 s |
-| `router` | the router goes silent | Your router stopped answering | 11.4 s |
-| `provider` | everything behind the router vanishes | Your router answers. The internet behind it doesn't | 11.4 s |
-| `provider-told` | the same, and the router knows it | Your router answers. The internet behind it doesn't | 11.4 s |
-| `names` | the name server falls silent | The internet works. Looking up names doesn't | 10.6 s, when asked |
+| `address` | the router hands out no address | Connected, but the router gave this device no address | 7.9 s |
+| `router` | the router goes silent | Your router stopped answering | 9.4 s |
+| `provider` | everything behind the router vanishes | Your router answers. The internet behind it doesn't | 11.5 s |
+| `provider-told` | the same, and the router knows it | Your router answers. The internet behind it doesn't | 11.9 s |
+| `names` | the name server falls silent | The internet works. Looking up names doesn't | 10.5 s, when asked |
 | `gate` | a login page answers for everybody, as in a hotel | Something turns every question away | 6.4 s |
 | `door` | every question is refused | Something turns every question away | 5.9 s |
 | `few` | only this site is let through | Only a few places answer | 10.5 s, when asked |

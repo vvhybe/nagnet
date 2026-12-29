@@ -8,8 +8,8 @@ shouts at a provider who did no harm. You were there when it happened, and nobod
 ## When it was wrong
 
 Press `/` and type `why`: that is the console, near the end of the page. It prints every question the verdict was made
-from. Then [open an issue](https://github.com/vvhybe/speed-test/issues/new?template=wrong-verdict.yml) with that text,
-what was really wrong, and how you found out.
+from. Then [open an issue](https://github.com/vvhybe/nagnet/issues/new?template=wrong-verdict.yml) with that text, what was
+really wrong, and how you found out.
 
 Paste `why`, not `report`. **The report has your public address in it**, and issues are public.
 
@@ -110,7 +110,11 @@ They live in [`tongue.ts`](src/detective/tongue.ts), and they are harder to writ
 - He only mocks what was measured. The number is part of the joke.
 - He goes for the line, the router, the provider and bad habits. Never for who somebody is.
 - He is rude because he is right. A joke that isn't true is just noise.
-- "Be nice" switches him off, so nothing that matters may be said by him alone.
+- "Stop nagging" switches him off, so nothing that matters may be said by him alone.
+
+When something breaks he knocks first: "Nag, nag. Who's there?", and then who it is. There is one of those for each place
+the line can break, in `KNOCK`, so a new place needs one too. What he says as an outage drags on is in `NAGS`. He gives
+times as "over an hour" and never to the minute, because his line stays where it is while the clock runs on.
 
 ### Somebody new to ask
 

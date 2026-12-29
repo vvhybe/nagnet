@@ -4,7 +4,7 @@
 <a href="https://speed.vvhybe.app">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/pictures/banner-night.webp">
-    <img src="docs/pictures/banner-day.webp" width="100%" alt="speed test. When your internet dies, it tells you why. Beside it, the app on a computer, following the line from this device to the internet, and on a phone that has lost its network.">
+    <img src="docs/pictures/banner-day.webp" width="100%" alt="nagnet. Nag, nag. Who's there? Not your internet. Beside it, the app on a computer, following the line from this device to the internet, and on a phone that has lost its network.">
   </picture>
 </a>
 </p>
@@ -19,21 +19,21 @@
 </p>
 
 <p>
-  <a href="https://github.com/vvhybe/speed-test/actions/workflows/ci.yml"><img alt="Tests" src="https://img.shields.io/github/actions/workflow/status/vvhybe/speed-test/ci.yml?branch=main&style=flat-square&label=tests&labelColor=1b1b21&color=2ea05f"></a>
+  <a href="https://github.com/vvhybe/nagnet/actions/workflows/ci.yml"><img alt="Tests" src="https://img.shields.io/github/actions/workflow/status/vvhybe/nagnet/ci.yml?branch=main&style=flat-square&label=tests&labelColor=1b1b21&color=2ea05f"></a>
   <a href="https://speed.vvhybe.app"><img alt="Whether the site is up" src="https://img.shields.io/website?url=https%3A%2F%2Fspeed.vvhybe.app&style=flat-square&label=speed.vvhybe.app&labelColor=1b1b21&up_color=2ea05f"></a>
-  <a href="LICENSE"><img alt="Licence: AGPL-3.0" src="https://img.shields.io/github/license/vvhybe/speed-test?style=flat-square&label=licence&labelColor=1b1b21&color=4a7cff"></a>
+  <a href="LICENSE"><img alt="Licence: AGPL-3.0" src="https://img.shields.io/github/license/vvhybe/nagnet?style=flat-square&label=licence&labelColor=1b1b21&color=4a7cff"></a>
   <a href="docs/inside.md#working-without-internet"><img alt="Works offline" src="https://img.shields.io/badge/works-offline-4a7cff?style=flat-square&labelColor=1b1b21"></a>
   <a href="#what-it-asks-and-when"><img alt="Trackers: none" src="https://img.shields.io/badge/trackers-none-4a7cff?style=flat-square&labelColor=1b1b21"></a>
-  <a href="https://github.com/vvhybe/speed-test/issues/new?template=wrong-verdict.yml"><img alt="Wrong verdicts: wanted" src="https://img.shields.io/badge/wrong_verdicts-wanted-ff4b3e?style=flat-square&labelColor=1b1b21"></a>
+  <a href="https://github.com/vvhybe/nagnet/issues/new?template=wrong-verdict.yml"><img alt="Wrong verdicts: wanted" src="https://img.shields.io/badge/wrong_verdicts-wanted-ff4b3e?style=flat-square&labelColor=1b1b21"></a>
 </p>
 
 </div>
 
-Other speed tests tell you that you are offline. You knew that. This one follows your line from your device to the
-internet, finds the place where it breaks, and says what to do about it. **Open it once, and it opens again with the cable
-out.**
+Other speed tests tell you that you are offline. You knew that. Nagnet knocks on your line once a second, finds the place
+where it breaks, and nags until you know whose fault it is. **Open it once, and it opens again with the cable out.**
 
-There is nothing to install, no account, and nothing is collected. It is also rude. There is a button that says "be nice".
+There is nothing to install, no account, and nothing is collected. It is also rude. There is a button that says "stop
+nagging".
 
 <div align="center">
 <br>
@@ -79,8 +79,8 @@ it comes with the setting to change in your router.
 <tr>
 <td valign="top">
 <h3><img src="docs/pictures/icons/watch.svg" width="36" align="absmiddle" alt="">&nbsp; Whether it was the line, or you</h3>
-One small question a second for as long as the page is open, also in a tab nobody looks at. Each outage is written down:
-when, how long, and where it broke. Your provider will ask.
+It nags your line once a second for as long as the page is open. When the line dies, the magnet on its tab turns red. Each
+outage is written down: when, how long, and where it broke. Your provider will ask.
 <br><br><a href="https://speed.vvhybe.app/internet-monitor">Internet monitor</a>
 </td>
 <td valign="top">
@@ -126,7 +126,7 @@ button for it, also what stands open at your address.
 <p>
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/pictures/choking-line-night.webp">
-    <img src="docs/pictures/choking-line-day.webp" width="100%" alt="The page after a test: 29 Mbps down, almost 10 up, and a delay of about 24 ms at rest that grows to about 276 ms while uploading. The verdict says that the line chokes during an upload.">
+    <img src="docs/pictures/choking-line-day.webp" width="100%" alt="The page after a test: 29 Mbps down, almost 10 up, and a delay of about 24 ms at rest that grows to about 280 ms while uploading. The verdict says that the line chokes during an upload.">
   </picture>
 </p>
 
@@ -177,10 +177,10 @@ with a router and a line of its own, spoils each in its own way, and checks what
 | What is broken | What it says | After |
 | --- | --- | --- |
 | the cable is pulled | This device isn't connected to any network | 2.8&nbsp;s |
-| the router hands out no address | Connected, but the router gave this device no address | 6.4&nbsp;s |
+| the router hands out no address | Connected, but the router gave this device no address | 7.9&nbsp;s |
 | a login page answers for everybody, as in a hotel | Something turns every question away | 6.4&nbsp;s |
-| the name server falls silent | The internet works. Looking up names doesn't | 10.6&nbsp;s |
-| everything behind the router vanishes | Your router answers. The internet behind it doesn't | 11.4&nbsp;s |
+| the name server falls silent | The internet works. Looking up names doesn't | 10.5&nbsp;s |
+| everything behind the router vanishes | Your router answers. The internet behind it doesn't | 11.5&nbsp;s |
 
 <p>
   <picture>
@@ -193,19 +193,33 @@ On top of that, 37 kinds of trouble are looked at through 96 kinds of browser an
 cases may not lead to a single verdict that contradicts what was seen. [Breaking things on purpose](docs/labs.md) shows how
 to run all of it yourself.
 
-## He has opinions
+## Nag, nag. Who's there?
 
-The facts are polite. The detective isn't. He goes for the line, the router and the provider, and never for who you are.
+That is the name, and also how it works: it knocks, once a second, and says who came to the door. The facts are polite. The
+detective isn't.
+
+| What broke | Nag, nag. Who's there? |
+| --- | --- |
+| the wifi is off | *Nobody. You're not connected to anything.* |
+| the line behind the router | *Just your router. Your provider couldn't make it.* |
+| a login page | *Somebody with a list, and you're not on it.* |
+| your own ad blocker | *The bouncer you hired. He doesn't know you either.* |
+| only the name server | *No idea, and your name server doesn't know either.* |
+| nothing | *Your internet. This time.* |
+
+An outage that lasts gets him going. After five minutes he asks about step one on the list. After half an hour: *I'm still
+knocking. One of us has to have standards.* When the line comes back, he hasn't forgotten: *Gone for 12 min, and not one
+word of apology.*
+
+And he has read your results:
 
 | He measured | He said |
 | --- | --- |
-| no network at all | *Brilliant. The wifi is off and you called a detective.* |
-| a dead name server | *The line works, the phone book is on fire. Change your DNS and act like you knew.* |
 | 3.2 Mbps down | *I've seen glaciers with more ambition.* |
 | 180 ms before anything answers | *I've had shorter waits for a kidney.* |
-| nothing wrong so far | *The line has a pulse. So does a coma patient. Run the test.* |
+| the third outage in seven days | *Once is bad luck. This is a habit.* |
 
-One press of "be nice", and he is quiet.
+He goes for the line, the router and the provider, and never for who you are. Press "stop nagging", and he is quiet.
 
 ## What it can't know
 
@@ -244,8 +258,8 @@ To use it, [open it](https://speed.vvhybe.app). To have it on your own computer,
 [`.node-version`](.node-version), and pnpm:
 
 ```sh
-git clone https://github.com/vvhybe/speed-test.git
-cd speed-test
+git clone https://github.com/vvhybe/nagnet.git
+cd nagnet
 pnpm install
 pnpm dev        # http://localhost:3000
 ```
@@ -290,6 +304,7 @@ Press <kbd>/</kbd> on the page to get there, and <kbd>r</kbd> to investigate.
 | `status github` | what a company says of itself |
 | `history` | past outages in this browser |
 | `report` | the case in plain text, for your provider. Your address is in it |
+| `nag` | one more word from the detective |
 
 `help` lists the rest.
 
@@ -368,7 +383,7 @@ the likeliest first, and tells you what would settle it. [These are the ones](do
 ## Helping out
 
 The most useful thing you can send isn't code. It's **a verdict that was wrong**, because then you have something that no
-test here has. [There is a form for it](https://github.com/vvhybe/speed-test/issues/new?template=wrong-verdict.yml), and
+test here has. [There is a form for it](https://github.com/vvhybe/nagnet/issues/new?template=wrong-verdict.yml), and
 you don't have to know any code.
 
 > [!IMPORTANT]
@@ -396,12 +411,12 @@ The verdicts are ours, but much of what they rest on is measured by others, who 
 [AGPL-3.0](LICENSE). Use it, take it apart, change it. If you run a changed copy for others, let them have its source
 too. That is the whole price.
 
-Three things aren't covered: the name with its icon and banner, the vvhybe mark, and the light in [`src/rays/`](src/rays),
+Three things aren't covered: the name Nagnet with its magnet and banner, the vvhybe mark, and the light in [`src/rays/`](src/rays),
 which is under the MIT licence with the Commons Clause. [NOTICE](NOTICE) has the details.
 
 <div align="center">
 <br>
-<a href="https://speed.vvhybe.app"><img src="public/icon.svg" width="44" alt="speed test"></a>
+<a href="https://speed.vvhybe.app"><img src="public/icon.svg" width="44" alt="nagnet"></a>
 <br><br>
 <sub>One of the <a href="https://vvhybe.com">vvhybe</a> apps. If it saved you a call to your provider, leave it a star.</sub>
 </div>

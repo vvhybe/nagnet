@@ -56,7 +56,7 @@ the two always tell the same story.
 | [`src/speed/`](../src/speed) | the speed test, in a worker |
 | [`src/witness/`](../src/witness) | who watches the line meanwhile: a small question asked again and again, real packets, the page's own stalls |
 | [`src/court/`](../src/court) | what the witnesses' evidence amounts to: freezes, losses, jitter |
-| [`src/detective/`](../src/detective) | from a case to words: [the tree](verdict.md), findings, scores, the report. `tongue.ts` holds the insults |
+| [`src/detective/`](../src/detective) | from a case to words: [the tree](verdict.md), findings, scores, the report. `tongue.ts` holds the insults, and how he nags |
 | [`src/watch/`](../src/watch) | minutes, outages, and the history kept in the browser |
 | [`src/status/`](../src/status) | the companies, how each is read, and the alarm at the top |
 | [`src/road/`](../src/road) | hijacked routes, forged names, and the same question asked from elsewhere |
@@ -67,6 +67,7 @@ the two always tell the same story.
 | [`src/rays/`](../src/rays) | how the light is drawn. [A licence of its own](../NOTICE) |
 | [`src/answers/`](../src/answers) | the text of the front page, and the questions that have a page of their own |
 | [`src/app.ts`](../src/app.ts), [`src/site.ts`](../src/site.ts) | whom the page asks and why, and what the app is called |
+| [`src/mark.ts`](../src/mark.ts) | the magnet. Its tips flash with every answer and turn red when the line dies |
 | [`src/frame/`](../src/frame) | the header and footer. Shared by all vvhybe apps, and not changed here |
 | [`functions/status/`](../functions/status) | the one server function: status feeds that pages may not read |
 | [`desk/`](../desk) | a small scheduled job for counting lost packets. Optional |
@@ -126,7 +127,7 @@ the top. The sitemap, the links between pages and the tests follow that list. Al
 runs.
 
 Once a new page is live, `pnpm announce` tells the search engines of [indexnow.org](https://www.indexnow.org).
-`pnpm card` draws the picture that shared links show.
+`pnpm card` draws the icons and the picture that shared links show.
 
 ## The light
 
