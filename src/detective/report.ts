@@ -1,6 +1,7 @@
 import { places } from "../world/places";
 import type { Case } from "./case";
 import type { Finding } from "./deduce";
+import { CAUSES } from "./causes";
 import type { Location } from "./locate";
 import { numbers, quality } from "./quality";
 
@@ -11,7 +12,14 @@ export function report(c: Case, where: Location | null, findings: Finding[], sit
   const mbps = (v: number | null) => (v === null ? "not measured" : `${v.toFixed(1)} Mbps`);
   const share = (v: number | null) => (v === null ? "not measured" : `${(v * 100).toFixed(2)}%`);
   const lines = [`${site}, ${new Date(c.at).toString()}`, ""];
-  if (where) lines.push(`Connection: ${where.title}.`, ...where.because.map((b) => `  - ${b}`), "");
+  if (where)
+    lines.push(
+      `Connection: ${where.title}${where.at ? ` [${where.confidence}]` : ""}.`,
+      ...where.path.map((p) => `  - ${p.ask} ${p.told}`),
+      ...(where.or.length ? [`  - Most likely: ${CAUSES[where.cause]}`] : []),
+      ...where.or.map((other) => `  - Could also be: ${CAUSES[other]}`),
+      "",
+    );
   if (c.who) {
     const colo = places.colo(c.who.colo)?.city ?? c.who.colo;
     lines.push(
@@ -31,6 +39,15 @@ export function report(c: Case, where: Location | null, findings: Finding[], sit
       `Jitter: ${ms(n.jitter)}`,
       `Packets lost: ${share(n.missing)}`,
       `Packets the server sent again: ${share(c.speed.resent)}`,
+      "",
+    );
+  const yes = (is: boolean | null | undefined) => (is ? "yes" : is === false ? "no" : "not known");
+  if (c.routes || c.lookups)
+    lines.push(
+      `Refuses hijacked routes (RPKI): ${yes(c.routes?.refuses)}`,
+      `Its own addresses signed: ${c.routes?.signed === "wrong" ? "for another network" : (c.routes?.signed ?? "not known")}`,
+      `Refuses forged names (DNSSEC): ${yes(c.lookups?.checks)}`,
+      `Names looked up by: ${c.lookups?.by.map((b) => `${b.name} (AS${b.asn})`).join(", ") || "not known"}`,
       "",
     );
   const uses = quality(c);

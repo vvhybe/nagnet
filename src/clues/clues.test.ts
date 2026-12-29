@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { readAgent } from "./device";
 import { readTrace } from "./identity";
-import { backwards, tidy } from "./names";
+import { backwards, hostIn, tidy } from "./names";
 import { isHome } from "./router";
 import { isTrace } from "./scene";
 
@@ -71,4 +71,19 @@ it.each([
   ["something else", "Unknown browser", "Unknown system"],
 ])("%s", (agent, browser, os) => {
   expect(readAgent(agent)).toEqual({ browser, os });
+});
+
+describe("the site in what somebody typed", () => {
+  it.each([
+    ["example.com", "example.com"],
+    ["  Example.COM ", "example.com"],
+    ["https://www.example.com/a?b#c", "www.example.com"],
+    ["http://example.com:8080", "example.com"],
+    ["münchen.example", "xn--mnchen-3ya.example"],
+    ["example.xn--p1ai", "example.xn--p1ai"],
+  ])("%s", (typed, host) => expect(hostIn(typed)).toBe(host));
+  it.each(["", "youtube", "two words", "localhost", "192.168.1.1", "[::1]", "javascript:alert(1)", "https://"])(
+    "%j is none",
+    (typed) => expect(hostIn(typed)).toBeNull(),
+  );
 });

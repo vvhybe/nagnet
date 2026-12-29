@@ -373,7 +373,7 @@ export function onlyOf(all: Official, name: string): Official {
 
 // ---- lists of posts (RSS), read without a parser so that they can be read anywhere
 
-type Post = { title: string; text: string; url: string | null; at: number; id: string };
+type Post = { title: string; text: string; url: string | null; at: number; id: string; about: string[] };
 const ENTITIES: Record<string, string> = { lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " ", amp: "&" };
 const plain = (xml: string) =>
   xml
@@ -383,7 +383,7 @@ const plain = (xml: string) =>
     .replace(/&nbsp;/g, " ")
     .replace(/\s+/g, " ")
     .trim();
-function posts(xml: string): Post[] {
+export function posts(xml: string): Post[] {
   if (!/<rss[\s>]/.test(xml)) throw new Error("not a list of posts");
   return [...xml.matchAll(/<item>([\s\S]*?)<\/item>/g)].map(([, item]) => {
     const of = (tag: string) => plain(new RegExp(`<${tag}[^>]*>([\\s\\S]*?)</${tag}>`).exec(item)?.[1] ?? "");
@@ -393,6 +393,7 @@ function posts(xml: string): Post[] {
       url: of("link") || null,
       at: Date.parse(of("pubDate")),
       id: of("guid"),
+      about: [...item.matchAll(/<category[^>]*>([\s\S]*?)<\/category>/g)].map(([, name]) => plain(name)),
     };
   });
 }

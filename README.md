@@ -9,7 +9,8 @@ It is also rude. He has read your numbers. There is a "be nice" button.
 
 - **Speed.** Download, upload and latency, and the latency while the line is full, which is what ruins calls.
 - **Offline.** It works out where the line breaks: this device, the wifi or cable, the router, the provider, the name
-  lookup, or only some sites. Then it says what to do, in order. After one visit it opens without internet.
+  lookup, or only some sites; or that nothing broke, and a login page, a blocker or a wrong clock is in the way. Then
+  it says what to do, in order. After one visit it opens without internet.
 - **What a line is good for.** Streaming, gaming and calls, each held back by its weakest point, which is named. Calls
   are judged by UDP, the kind of NAT and how a voice would sound (the E-model of ITU-T G.107); games by the ping to the
   cities where they are hosted, jitter, UDP and freezes.
@@ -18,14 +19,22 @@ It is also rude. He has read your numbers. There is a "be nice" button.
 - **Is it you, or is it them?** Some forty companies by what they are for: internet providers, data centres, AI, work,
   play. Each is one row, however many apps and status pages it has: whether it answers from where you are, beside what
   it says of itself. What fails on the spot was blocked in your own browser or network, and accuses nobody.
+- **Down for everyone, or just you?** Type any site. It is asked from this browser, from your provider's network and your
+  country if somebody there helps, and from three continents (Globalping). If only you can't reach it, it says whether
+  that is your device, a blocker or your provider.
+- **Can your line be fooled?** Whether your provider follows hijacked routes (the test of
+  [isbgpsafeyet.com](https://isbgpsafeyet.com)) and has signed its own addresses, whether your name server believes
+  forged names (DNSSEC), who it belongs to (the DNS leak test), and whether the names of the sites you open can be read
+  on the way (ECH).
 - **Your provider and your country**, measured from outside by Georgia Tech's IODA, since providers publish nothing a
   page could read.
 - **An alarm.** Trouble goes to a bar at the very top, as info, warning, alert or critical, until you have seen it.
   GitHub and Cloudflare have a panel of their own.
-- **How exposed you are.** Known holes in your browser and your router model, the ones attackers use at the moment,
-  and what is open at your address when seen from outside.
+- **How exposed you are.** Known holes in your browser and your router model, the ones attackers use at the moment, and
+  what Cloudflare Radar saw happen to the internet. If you say so, also what is open at your address when seen from
+  outside, and whether it is on a blocklist.
 - **Private Relay.** Whether you are behind Apple's, and whether this network lets it through.
-- **A console.** Type `help`. `dig`, `ping`, `status github`, `alerts`, `report` and others.
+- **A console.** Type `help`. `dig`, `ping`, `trace`, `down`, `bgp`, `status github`, `alerts`, `report` and others.
 
 - **A light that is your line.** The light behind the page is drawn from what was measured, and from nothing else. Blue:
   the line works. Amber: only in places. Red and short: cut. Grey: not known yet. In a test its dust is your data: it
@@ -33,12 +42,34 @@ It is also rude. He has read your numbers. There is a "be nice" button.
   a second. It says nothing that isn't in words too, keeps still for who asked for less motion, and does less, or is
   only painted, on a computer that has better things to do.
 
+## How it decides
+
+What is wrong is decided by a tree of questions, in `src/detective/tree.ts`: does anything outside answer, does the
+router, how did the others fail, was the provider going dark when it could last be asked. The page shows the way it
+went, how sure it is, and everything else that would look the same from here, the likeliest first. `why` prints it.
+
+It is held to that in three ways:
+
+- `src/detective/verdicts.test.ts` makes every known fault, sees it through every kind of browser, and demands that the
+  true cause is named. Then it goes through all combinations of what a page could see, over 800,000, and demands that
+  no verdict contradicts what was seen.
+- `pnpm trial:home` breaks real networks and reads what the page says.
+- `tests/e2e/verdicts.spec.ts` does the same in a browser, for what can't be broken in a network.
+
+To add a cause, add it to `causes.ts` and to the faults of that test, and see which verdicts have to learn of it.
+
 ## What it can't know
 
 A page is not a program on your computer, and this one says so instead of guessing. What wasn't measured is shown as
 "not measured", never as zero, and every finding says how sure it is and why.
 
+- **Some faults look the same from a page.** A dead line and a frozen router do, where the browser lets no page knock on
+  the router. The verdict then says both, and which is likelier.
 - **Packet loss** needs a relay to bounce packets off. It is in [`desk/`](desk/README.md) and has to be set up first.
+- **Who refused a hijacked route** can't be told apart: your provider, or the bigger one it buys from. Silence only counts
+  as a refusal while the honest address beside it answers.
+- **A traceroute from your device** is beyond a page. `trace` starts at the nearest helper of Globalping, and says where
+  that is.
 - **Your router's make** can't be seen from a page: you type it in.
 - **Game servers** don't answer pages. The ping is to Amazon's data centre in or near the same city.
 - **YouTube, Netflix, Spotify, Steam, TikTok, X and Telegram** publish no status that a page can read. For them you
@@ -49,10 +80,10 @@ A page is not a program on your computer, and this one says so instead of guessi
 
 ## What it asks, and when
 
-Nothing is collected: there are no accounts, cookies, ads or analytics, and past results stay in your browser. But a
-network test has to talk to the network, and everyone it asks sees your address, as any site you open does. All of them,
-with when and why, are on [the privacy page](https://speed.vvhybe.app/privacy). It is written from the list in
-`src/app.ts`: whoever is asked for something new gets a line there.
+Nothing is collected: there are no accounts, cookies, ads or analytics, and past results and your router's address stay
+in your browser. But a network test has to talk to the network, and everyone it asks sees your address, as any site you
+open does. All of them, with when and why, are on [the privacy page](https://speed.vvhybe.app/privacy). It is written
+from the list in `src/app.ts`: whoever is asked for something new gets a line there.
 
 Where the browser tells that you are on mobile data or saving it, the statuses, services and holes wait until you ask.
 
@@ -76,7 +107,7 @@ pnpm check         # lint, types, format
 pnpm test          # unit tests, then a browser against an imitated internet
 pnpm knocks        # asks the real services and status pages: has any of them changed?
 pnpm trial         # lines spoiled on purpose (needs Docker)
-pnpm trial:home    # ten broken homes: a pulled cable, a dead router, a choking line (Linux only, no root)
+pnpm trial:home    # fifteen homes in trouble: a pulled cable, a login page, a choking line (Linux only, no root)
 pnpm trial:phone   # the same line for a real phone in your network, spoiled by key press (needs Docker)
 ```
 
@@ -86,8 +117,8 @@ Run `pnpm knocks` now and then. Status pages change their format without telling
 ## Publish it
 
 It is made for Cloudflare Pages: build with `pnpm build`, publish `dist`. `functions/status/` comes with it and fetches
-the few statuses that pages may not read themselves (Apple, PlayStation, Microsoft 365, Azure, Fastly, AWS). On another
-host these show no official status, and everything else works.
+what pages may not read themselves: a few statuses (Apple, PlayStation, Microsoft 365, Azure, Fastly, AWS and others)
+and Cloudflare Radar's news. On another host these are missing, and everything else works.
 
 For packet loss, set up [`desk/`](desk/README.md) and build with `NEXT_PUBLIC_FILES` set to its address.
 
@@ -112,9 +143,10 @@ canonical link and the sitemap, so it must be the one people visit.
 | `src/session.ts` | the open case: what is known, what is being done, what was said |
 | `src/clues/` | small questions: router, names, address, UDP, Private Relay |
 | `src/speed/`, `src/witness/`, `src/court/` | the speed test, and what watches the line meanwhile |
-| `src/detective/` | from clues to findings, scores and insults (`tongue.ts`) |
+| `src/detective/` | from clues to verdicts (`tree.ts`), findings, scores and insults (`tongue.ts`) |
 | `src/status/` | the companies, how each is read, and the alerts |
-| `src/security/`, `src/games/`, `src/watch/` | known holes, game cities, long sessions |
+| `src/road/` | hijacked routes, forged names, and the same question asked from elsewhere |
+| `src/security/`, `src/games/`, `src/watch/` | known holes, blocklists and Radar's news; game cities; long sessions |
 | `src/ui/` | the page; `glow.ts` says what the light shows |
 | `src/rays/` | how the light is drawn. It has a licence of its own |
 | `src/frame/` | the header and footer all vvhybe apps share. They are changed in the apps' template, and `pnpm frame` fetches them |

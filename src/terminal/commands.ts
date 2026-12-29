@@ -1,8 +1,21 @@
 import { ask } from "../clues/ask";
-import { lookUp } from "../clues/names";
+import { hostIn, isHost, lookUp } from "../clues/names";
 import { isHome } from "../clues/router";
+import { CAUSES } from "../detective/causes";
 import { report } from "../detective/report";
-import { alerts, askAround, checkRouter, clearLines, current, investigate, look, say } from "../session";
+import { judge, trace } from "../road/world";
+import {
+  alerts,
+  askAround,
+  askElsewhere,
+  checkRoad,
+  checkRouter,
+  clearLines,
+  current,
+  investigate,
+  look,
+  say,
+} from "../session";
 import { SITE } from "../site";
 import { COMPANIES } from "../status/sources";
 import { lasted } from "../watch/line";
@@ -14,9 +27,6 @@ import { lasted } from "../watch/line";
 type Command = { use: string; what: string; run: (args: string[]) => void | Promise<void> };
 
 const TYPES = ["A", "AAAA", "CNAME", "MX", "NS", "TXT", "PTR", "SOA", "CAA", "HTTPS"];
-/** A host name, and nothing that could turn into a path or another address. */
-export const isHost = (s: string) => /^(?=.{1,253}$)([a-z0-9_]([a-z0-9_-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/i.test(s);
-
 export const COMMANDS: Record<string, Command> = {
   help: {
     use: "help",
@@ -25,6 +35,18 @@ export const COMMANDS: Record<string, Command> = {
   },
   run: { use: "run", what: "the whole investigation, speed test included", run: () => investigate() },
   where: { use: "where", what: "follow the line and find the break", run: async () => void (await look()) },
+  why: {
+    use: "why",
+    what: "every question behind the verdict, and what it could be",
+    run() {
+      const { where } = current();
+      if (!where) return say("Nothing has been looked at yet.");
+      where.path.forEach((p) => say(`${p.ask} ${p.told}`));
+      say(`${where.title}${where.at ? ` [${where.confidence}]` : ""}.`, where.at ? "bad" : "good");
+      if (where.or.length) say(`Most likely: ${CAUSES[where.cause]}`);
+      where.or.forEach((other) => say(`Could also be: ${CAUSES[other]}`));
+    },
+  },
   router: {
     use: "router [address]",
     what: "knock on your router's door",
@@ -64,6 +86,66 @@ export const COMMANDS: Record<string, Command> = {
         if (i) all.push(ms);
       }
       say(`Best ${Math.round(Math.min(...all))} ms. Web answers, so a little more than a real ping.`, "good");
+    },
+  },
+  down: {
+    use: "down <site>",
+    what: "ask from here and from five places whether a site is up (what you ask is public)",
+    async run([site = ""]) {
+      const host = hostIn(site);
+      if (!host) return say("Give it a site: down example.com", "warn");
+      say(`Asking for ${host} from here and from elsewhere.`);
+      await askElsewhere(host);
+      const { answer, trouble } = current().elsewhere;
+      if (trouble || !answer) return say(trouble ?? "No answer.", "warn");
+      for (const p of answer.places)
+        say(`${p.city}, ${p.country} (${p.network}): ${p.says}${p.ms === null ? "" : ` in ${Math.round(p.ms)} ms`}`);
+      const { level, title, detail } = judge(host, answer);
+      say(`${title}. ${detail}`, level ? "warn" : "good");
+    },
+  },
+  trace: {
+    use: "trace <site>",
+    what: "every stop on the way, from a helper at your provider if there is one (what you ask is public)",
+    async run([site = ""]) {
+      const host = hostIn(site);
+      if (!host) return say("Give it a site: trace example.com", "warn");
+      say("A page can't trace from your device. Asking the nearest helper that can.");
+      const found = await trace(host, current().case.who).catch((e: Error) => e.message);
+      if (!found || typeof found === "string") return say(found || "No helper could be reached.", "warn");
+      const whose = { provider: "on your provider's network", country: "in your country", far: "far from you" };
+      say(`From ${found.from.city}, ${found.from.network}, ${whose[found.near]}:`);
+      found.hops.forEach((h, i) =>
+        say(
+          `${String(i + 1).padStart(2)}  ${h.ip ? `${h.name ?? h.ip}${h.asn ? `  AS${h.asn}` : ""}${h.ms === null ? "" : `  ${h.ms.toFixed(1)} ms`}` : "keeps quiet"}`,
+        ),
+      );
+    },
+  },
+  bgp: {
+    use: "bgp",
+    what: "can your line be fooled: hijacked routes, forged names, and who reads along",
+    async run() {
+      await checkRoad();
+      const { who, routes, lookups } = current().case;
+      if (who?.prefix) say(`Your block ${who.prefix} is announced by AS${who.asn}.`);
+      const told = (is: boolean | null | undefined, yes: string, no: string, neither: string) =>
+        say(is ? yes : is === false ? no : neither, is ? "good" : is === false ? "warn" : "plain");
+      told(
+        routes?.refuses,
+        "Hijacked routes: refused.",
+        "Hijacked routes: followed.",
+        "Hijacked routes: couldn't be told.",
+      );
+      if (routes?.signed)
+        say(
+          `Your provider's own addresses: ${{ yes: "signed", no: "not signed", wrong: "signed for another network" }[routes.signed]}.`,
+          routes.signed === "yes" ? "good" : "warn",
+        );
+      told(lookups?.checks, "Forged names: refused.", "Forged names: believed.", "Forged names: couldn't be told.");
+      if (lookups?.by.length) say(`Your names are looked up by ${lookups.by.map((b) => b.name).join(", ")}.`);
+      if (typeof routes?.hidden === "boolean")
+        say(`The names of the sites you open are ${routes.hidden ? "hidden" : "readable"} on the way.`);
     },
   },
   whoami: {
