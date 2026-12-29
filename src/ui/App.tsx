@@ -56,6 +56,18 @@ export function App({ ask, first = "speed", answer, more }: Props) {
   }, []);
   const show = hidden ? cover(s.case) : (text: string) => text;
 
+  // what the watch sees and what it wrote down belong to other panels, except where somebody came for just that
+  const watchFirst = first === "watch";
+  const long = (
+    <Panel title="Long sessions">
+      <LongSession s={s} />
+    </Panel>
+  );
+  const record = (
+    <Panel title="On record">
+      <Watch s={s} />
+    </Panel>
+  );
   const parts: Record<Part | "world", ReactNode> = {
     speed: <Speed s={s} />,
     uses: (
@@ -68,15 +80,19 @@ export function App({ ask, first = "speed", answer, more }: Props) {
         </Panel>
       </div>
     ),
+    watch: watchFirst && (
+      <Pair>
+        {long}
+        {record}
+      </Pair>
+    ),
     play: (
-      <div className="grid gap-4 lg:grid-cols-2">
+      <Pair>
         <Panel title="Where your games are">
           <Servers world={s.case.world} s={s} />
         </Panel>
-        <Panel title="Long sessions">
-          <LongSession s={s} />
-        </Panel>
-      </div>
+        {!watchFirst && long}
+      </Pair>
     ),
     status: (
       <>
@@ -120,17 +136,15 @@ export function App({ ask, first = "speed", answer, more }: Props) {
       </Panel>
     ),
     connection: (
-      <div className="grid gap-4 lg:grid-cols-2">
+      <Pair>
         <Panel
           title="Your connection"
           aside={<Pill onClick={() => setHidden(!hidden)}>{hidden ? "show addresses" : "hide addresses"}</Pill>}
         >
           <Connection c={s.case} hidden={hidden} />
         </Panel>
-        <Panel title="On record">
-          <Watch s={s} />
-        </Panel>
-      </div>
+        {!watchFirst && record}
+      </Pair>
     ),
   };
   const order = [...new Set([first, ...Object.keys(parts)])] as (keyof typeof parts)[];
@@ -162,6 +176,10 @@ export function App({ ask, first = "speed", answer, more }: Props) {
   );
 }
 
+/** Two panels side by side, or one across. */
+const Pair = ({ children }: { children: ReactNode }) => (
+  <div className="grid gap-4 lg:auto-cols-fr lg:grid-flow-col">{children}</div>
+);
 const Key = ({ children }: { children: string }) => (
   <kbd className="mx-0.5 inline-grid size-5 place-items-center rounded-md border border-edge readout text-fg">
     {children}

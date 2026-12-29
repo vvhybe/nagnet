@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Location } from "../detective/locate";
 import type { Shot } from "../witness/evidence";
-import { follow, lasted, silentSince } from "./line";
+import { answering, follow, lasted, silentSince } from "./line";
 
 const answered = (sent: number): Shot => ({ sent, back: sent + 30 });
 const lost = (sent: number): Shot => ({ sent, back: null });
@@ -29,6 +29,15 @@ describe("a silence", () => {
     expect(silentSince(shots, 60_000)).toBeNull();
     expect(silentSince([...shots, lost(60_000)], 61_500)).toBeNull();
     expect(silentSince([...shots, ...every(60_000, 63_000, lost)], 63_100)).toBe(60_000);
+  });
+});
+
+describe("an answer", () => {
+  it("counts from the last question that had its time, not from one that only just left", () => {
+    expect(answering([lost(0), answered(1000), lost(2000)], 2010)).toBe(true);
+    expect(answering([answered(0), lost(1000)], 1900)).toBe(true);
+    expect(answering([answered(0), lost(1000)], 2100)).toBe(false);
+    expect(answering([], 0)).toBe(false);
   });
 });
 

@@ -32,9 +32,10 @@ import type { Official } from "./status/read";
 import { BOARDS, heard, readGithubPast, readOfficials, type Officials, type Record90 } from "./status/sources";
 import { keepHistory, NOTHING, readHistory, type History } from "./watch/history";
 import { minuteOf, steadiness, type Minute } from "./watch/steady";
-import { follow, isOut, lasted, silentSince, type Outage } from "./watch/line";
+import { answering, follow, isOut, lasted, silentSince, type Outage } from "./watch/line";
 import { beatFor, sendBeats, type BeatWitness } from "./witness/beats";
 import { epoch, type Shot } from "./witness/evidence";
+import { everySecond } from "./witness/seconds";
 
 /*
  * The case that is open in this tab: what is known, what is being done, and what was said. The page only draws it, and
@@ -202,6 +203,8 @@ function afar(): Afar {
 }
 
 async function lookNow({ aloud = true, asking, router }: Parameters<typeof look>[0] & object): Promise<Location> {
+  // a page that is still busy opening hears a "no" late, and a refusal on the spot then looks like one from far away
+  await new Promise((free) => setTimeout(free));
   const device = readDevice();
   const door = asking || router ? await askRouter({ asking: true, typed: router }) : undefined;
   const scene = await lookAround(door);
@@ -629,7 +632,7 @@ function watch() {
   beats = sendBeats(beatFor(location.hostname), { time: epoch, at: (t) => t });
   beats.every(1000);
   set({ watchingSince: Date.now() });
-  setInterval(() => {
+  everySecond(() => {
     beats!.forget(BEATS_SHOWN);
     set({ beats: beats!.shots() });
     keepMinute();
@@ -644,9 +647,9 @@ function watch() {
     if (since === null) {
       told = false;
       // answers are coming again: close the case now, not at the next look
-      if (open && state.beats.at(-1)?.back) void look({ aloud: false });
+      if (open && answering(state.beats, epoch())) void look({ aloud: false });
     }
-  }, 1000);
+  });
 }
 
 const MINUTES_KEPT = 720;

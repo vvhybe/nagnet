@@ -8,9 +8,9 @@ export const SITE = {
   by: "vvhybe",
   tagline: "A detective for your network",
   /** What a search engine lists the front page as; the name follows it. */
-  title: "Internet speed test that finds what's wrong",
+  title: "Speed test and internet monitor: find what's wrong",
   description:
-    "Test your internet speed and find out why it is slow, laggy or down. Rates your line for gaming, calls and streaming. Free, nothing to install, and it works offline.",
+    "Free internet speed test: download, upload, ping and jitter, rated for gaming, calls and streaming. Left open, it logs every outage and finds out who is to blame.",
   url: "https://speed.vvhybe.app",
   repo: "https://github.com/vvhybe/speed-test",
 };
