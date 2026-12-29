@@ -7,8 +7,8 @@ it, change it and share it. Whoever gives out a changed copy, or runs one for
 others over a network, has to offer them its source under the same licence.
 
 NOT covered, all rights reserved: the app icon, the picture for shared links
-(public/card.png), and the vvhybe name and mark. A copy of your own needs a
-name and an icon of its own.
+(public/card.png), the README's banner (docs/pictures/banner-*.webp), and the
+vvhybe name and mark. A copy of your own needs a name and an icon of its own.
 
 What was published before version 0.2.0 was under the MIT licence, and that
 earlier code keeps it.
