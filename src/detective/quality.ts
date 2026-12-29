@@ -1,7 +1,8 @@
 import { nearestServer } from "../games/servers";
 import { jitter, median } from "../speed/math";
 import type { Steadiness } from "../watch/steady";
-import type { Case } from "./case";
+import { LOST_MS } from "../witness/clock";
+import type { Case, Side } from "./case";
 import { voice } from "./voice";
 
 /*
@@ -53,6 +54,8 @@ export type Numbers = {
   up: number | null;
   idle: number | null;
   jitter: number | null;
+  /** The same while the line was full, on the worse of the two ways. */
+  busyJitter: number | null;
   loadedDown: number | null;
   loadedUp: number | null;
   /** The worse of the two loaded delays over the idle one. */
@@ -62,6 +65,9 @@ export type Numbers = {
   froze: number | null;
 };
 
+/** A question that was never answered is a silence, and counted as one elsewhere: it says nothing of the rhythm. */
+const swing = (side: Side | null | undefined) => jitter(side?.delays.filter((ms) => ms < LOST_MS) ?? []);
+
 /** The numbers people read, from a case. */
 export function numbers(c: Case): Numbers {
   const s = c.speed;
@@ -69,11 +75,13 @@ export function numbers(c: Case): Numbers {
   const loadedDown = s?.down ? median(s.down.delays) : null;
   const loadedUp = s?.up ? median(s.up.delays) : null;
   const loaded = [loadedDown, loadedUp].filter((v) => v !== null);
+  const swings = [swing(s?.down), swing(s?.up)].filter((v) => v !== null);
   return {
     down: s?.down?.mbps ?? null,
     up: s?.up?.mbps ?? null,
     idle,
     jitter: s ? jitter(s.idle) : null,
+    busyJitter: swings.length ? Math.max(...swings) : null,
     loadedDown,
     loadedUp,
     bloat: idle !== null && loaded.length ? Math.max(0, Math.max(...loaded) - idle) : null,
@@ -140,8 +148,8 @@ export function quality(c: Case, long: Steadiness | null = null): Quality[] | nu
   // a match is played in some city, not at the provider's door
   const server = nearestServer(c.world);
   const ping = server && n.idle !== null ? { ms: Math.max(server.ms, n.idle), to: ` to ${server.city}` } : null;
-  const mos = (added: number) =>
-    n.idle === null ? null : voice({ ms: n.idle + added, jitter: n.jitter ?? 0, loss: n.missing ?? 0 });
+  const mos = (added: number, uneven: number | null) =>
+    n.idle === null ? null : voice({ ms: n.idle + added, jitter: uneven ?? 0, loss: n.missing ?? 0 });
   const sound = (name: string, value: number | null, when: string) =>
     under(
       name,
@@ -185,8 +193,9 @@ export function quality(c: Case, long: Steadiness | null = null): Quality[] | nu
     ],
     Calls: [
       ...packets(c, "Calls"),
-      sound("voice", mos(0), ""),
-      sound("voice, line busy", n.bloat === null ? null : mos(n.bloat), " while the line is busy"),
+      sound("voice", mos(0, n.jitter), ""),
+      // a full line doesn't only answer later, it answers unevenly, and that is what breaks a voice up
+      sound("voice, line busy", n.bloat === null ? null : mos(n.bloat, n.busyJitter), " while the line is busy"),
       way("video out", n.up, "upload"),
       way("video in", n.down, "download"),
       over("loss", n.missing, [0.005, 0.01, 0.025, 0.05], share, lost),
