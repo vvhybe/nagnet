@@ -96,6 +96,10 @@ One file is left out on purpose: `beat.txt`, which the watch asks for every seco
 false witness. The question pages are left out too, and without internet the front page opens in their place, since it
 investigates just as well.
 
+The app used to live at speed.vvhybe.app, and browsers still keep a copy from there. For them the same worker does the
+opposite: once the new address answers, it throws the old copy away and takes the visitor along. That only works as long
+as the old address still hands out `/sw.js` itself, so the redirect there has to leave that one file alone.
+
 `pnpm dev` has no service worker. To see it work offline, use `pnpm build && pnpm preview`, open the page once, and stop
 the server.
 

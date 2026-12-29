@@ -1,14 +1,19 @@
 /*
  * Keeps the whole page in the browser, so it opens and investigates with no internet at all. scripts/offline.mjs fills
- * in the two lines below after each build. Everything else, the tiny file of the watch above all, goes to the network
+ * in the three lines below after each build. Everything else, the tiny file of the watch above all, goes to the network
  * untouched: an answer from a cache would be a false witness.
  */
 const VERSION = "__VERSION__";
 const FILES = __FILES__;
+const HOME = "__HOME__";
 
 const KEPT = `page-${VERSION}`;
+/** The address it had before. Browsers that still keep the page from there are sent home, and keep nothing there. */
+const MOVED = self.location.hostname === "speed.vvhybe.app";
 
 self.addEventListener("install", (e) => {
+  // nobody is sent to an address that doesn't answer: then this fails, and the page that is kept stays
+  if (MOVED) return e.waitUntil(fetch(`${HOME}/beat.txt`, { mode: "no-cors" }).then(() => self.skipWaiting()));
   // "reload" goes past the browser's own cache, so an old file never gets into a new version
   const all = FILES.map((url) => new Request(url, { cache: "reload" }));
   e.waitUntil(
@@ -20,6 +25,7 @@ self.addEventListener("install", (e) => {
 });
 
 self.addEventListener("activate", (e) => {
+  if (MOVED) return e.waitUntil(sendHome());
   const old = (names) => names.filter((n) => n !== KEPT);
   e.waitUntil(
     caches
@@ -29,7 +35,16 @@ self.addEventListener("activate", (e) => {
   );
 });
 
+async function sendHome() {
+  await self.clients.claim();
+  await Promise.all((await caches.keys()).map((n) => caches.delete(n)));
+  const pages = await self.clients.matchAll({ type: "window" });
+  await self.registration.unregister();
+  await Promise.allSettled(pages.map((p) => p.navigate(HOME + p.url.slice(self.location.origin.length))));
+}
+
 self.addEventListener("fetch", (e) => {
+  if (MOVED) return;
   const url = new URL(e.request.url);
   if (e.request.method !== "GET" || url.origin !== self.location.origin) return;
   const path = e.request.mode === "navigate" && url.pathname === "/" ? "/" : url.pathname;
