@@ -36,9 +36,9 @@ export function Connection({ c, hidden }: { c: Case; hidden: boolean }) {
               </>
             )}
           </Fact>
-          <Fact name="Answered from">{colo ? `${colo.city} (${who.colo})` : who.colo}</Fact>
+          <Fact name="Answered from">{colo ? `${colo.city} (${who.colo})` : who.colo || "Not known"}</Fact>
           <Fact name="Encryption">
-            {who.tls.replace("TLSv", "TLS ")}
+            {who.tls.replace("TLSv", "TLS ") || "Not known"}
             {who.kex && <span className="text-dim">, key by {who.kex}</span>}
           </Fact>
         </>

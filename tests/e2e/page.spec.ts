@@ -325,6 +325,20 @@ test("looks up a router, and asks a stranger about you only when told to", async
   expect(net.asked).toContain("internetdb.shodan.io");
 });
 
+for (const nonsense of ["{}", "[]", "null", "<!doctype html><title>Log in</title>"])
+  test(`the page stands when everybody answers ${nonsense.slice(0, 15)}`, async ({ page, net }) => {
+    const broken: Error[] = [];
+    page.on("pageerror", (e) => broken.push(e));
+    net.nonsense = nonsense;
+    await page.goto("/");
+    await expect(page.getByRole("log")).toContainText("Cloudflare, by number", { timeout: 15_000 });
+    await expect(headline(page)).not.toHaveText(/Following the line|No connection/, { timeout: 15_000 });
+    await page.waitForTimeout(5000); // the slow questions come back too
+    await expect(headline(page)).toBeVisible();
+    expect(broken).toEqual([]);
+    await expect(page.getByRole("complementary", { name: "Alerts" })).toHaveAttribute("data-alarm", "warning");
+  });
+
 test("the detective is rude until he is asked to be nice, and remembers it", async ({ home }) => {
   const status = home.getByRole("status").first();
   const polite = home.getByRole("button", { name: "tell me what you really think" });
