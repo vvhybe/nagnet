@@ -26,7 +26,7 @@ export function silentSince(shots: Shot[], now: number): number | null {
 export type Outage = { from: number; to: number | null; kind: Break; title: string };
 
 /** Breaks that cut the line off, rather than one place or another. */
-export const isOut = (kind: Break) => kind !== "none" && kind !== "some-sites";
+export const isOut = (kind: Break) => !["none", "some-sites", "blocked", "few"].includes(kind);
 
 const SURE = { certain: 2, likely: 1, hunch: 0 } as const;
 

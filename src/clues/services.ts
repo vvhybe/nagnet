@@ -1,12 +1,6 @@
 import type { Service } from "../detective/case";
 import { SERVICES } from "../status/sources";
-import { ask } from "./ask";
-
-/**
- * No server is this near. A question that fails sooner never left: an ad blocker, the browser's own protection or a
- * filter for names said no on the spot. A name that really doesn't answer takes hundreds of milliseconds to fail.
- */
-const AT_ONCE_MS = 15;
+import { ask, AT_ONCE_MS } from "./ask";
 
 /** Knocks on every door at once, and once more where nobody answered: a lost question isn't a closed door. */
 export async function callServices(): Promise<Service[]> {

@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from "react";
 import type { Case } from "../detective/case";
+import { CAUSES } from "../detective/causes";
 import type { Location } from "../detective/locate";
 import { report } from "../detective/report";
 import { numbers } from "../detective/quality";
@@ -258,11 +259,28 @@ function Break({ where }: { where: Location | null }) {
       </div>
       <div>
         <h2 className="mb-4 font-display text-xl font-medium tracking-[-0.015em]">How it knows</h2>
-        <ul className="space-y-2.5 text-dim">
-          {where.because.map((b) => (
-            <li key={b}>{b}</li>
+        <ol className="space-y-2.5">
+          {where.path.map(({ ask, told }) => (
+            <li key={ask}>
+              <span className="block text-sm text-dim">{ask}</span>
+              {told}
+            </li>
           ))}
-        </ul>
+        </ol>
+        {where.or.length > 0 && (
+          <>
+            <h2 className="mt-7 mb-3 font-display text-xl font-medium tracking-[-0.015em]">
+              What it could be, likeliest first
+            </h2>
+            <ol className="space-y-2">
+              {[where.cause, ...where.or].map((cause, i) => (
+                <li key={cause} className={i ? "text-dim" : ""}>
+                  {CAUSES[cause]}
+                </li>
+              ))}
+            </ol>
+          </>
+        )}
       </div>
     </div>
   );
@@ -274,7 +292,7 @@ function RouterCheck({ where, c }: { where: Location | null; c: Case }) {
   const router = c.scene?.router;
   // on a wide screen this is in sight from the start: its place is kept until it is known what goes there
   if (!router || !where) return <div className="mt-6 h-10 max-sm:hidden" />;
-  if (router.state === "answered" || where.at === "link") return null;
+  if (router.state === "answered" || c.scene?.mobile || where.at === "link" || where.at === "device") return null;
   const submit = (e: FormEvent) => {
     e.preventDefault();
     if (ip.trim()) void checkRouter(ip.trim());

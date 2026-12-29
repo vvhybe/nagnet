@@ -29,6 +29,12 @@ describe("the tongue", () => {
       "past-router",
       "router-silent",
       "router-or-past",
+      "mobile",
+      "provider-dark",
+      "turned-away",
+      "clock",
+      "blocked",
+      "few",
       "names",
       "some-sites",
     ])

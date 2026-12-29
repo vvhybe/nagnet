@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { ask } from "./ask";
 import { callServices } from "./services";
 
-vi.mock("./ask", () => ({ ask: vi.fn() }));
+vi.mock(import("./ask"), async (real) => ({ ...(await real()), ask: vi.fn() }));
 const knocks = vi.mocked(ask);
 const answers = (of: (url: string, time: number) => { ok: boolean; ms: number; late?: boolean }) => {
   const times = new Map<string, number>();

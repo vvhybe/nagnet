@@ -2,6 +2,16 @@ import { ask } from "./ask";
 
 /** Looking up names over HTTPS, so the answer doesn't depend on the network's own name server. */
 
+/** A host name, and nothing that could turn into a path or another address. */
+export const isHost = (s: string) =>
+  /^(?=.{1,253}$)([a-z0-9_]([a-z0-9_-]{0,61}[a-z0-9])?\.)+[a-z][a-z0-9-]{0,61}[a-z0-9]$/i.test(s);
+/** The site in whatever was typed or pasted: "https://www.example.com/a?b" -> "www.example.com". */
+export function hostIn(text: string): string | null {
+  const url = text.trim().replace(/^(?![a-z][a-z0-9+.-]*:\/\/)/i, "https://");
+  const host = URL.canParse(url) ? new URL(url).hostname : "";
+  return isHost(host) ? host : null;
+}
+
 export type Answer = { name: string; type: number; TTL: number; data: string };
 export type Lookup = { status: number; answers: Answer[]; ms: number };
 

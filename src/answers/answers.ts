@@ -9,7 +9,7 @@ import { SERVICES } from "../status/sources";
  */
 
 /** The panels that can be moved up. */
-export type Part = "speed" | "uses" | "play" | "status" | "security" | "connection";
+export type Part = "speed" | "uses" | "play" | "status" | "road" | "security" | "connection";
 export type Section = { title: string; text?: string; list?: string[]; steps?: string[] };
 export type Answer = {
   slug: string;
@@ -42,7 +42,8 @@ export const FRONT: Pick<Answer, "ask" | "short" | "sections"> = {
       title: "What it works out",
       list: [
         "Where the line breaks: this device, the wifi, the router, the provider or the name lookup.",
-        `You or them: ${SERVICES.length} services are asked from where you are, and compared with what their companies admit to.`,
+        `You or them: ${SERVICES.length} services are asked from where you are, and compared with what their companies admit to. Any other site is asked from around the world.`,
+        "Whether you can be fooled: does your provider follow hijacked routes, and does your name server believe forged names?",
         "What your line is good for: streaming, games and video calls, each graded on what it really needs.",
         "How exposed you are: the known holes in this browser, and in your router once you say which one it is.",
       ],
@@ -118,11 +119,12 @@ export const ANSWERS: Answer[] = [
           "In the router: it has frozen. Its lights may be on. That proves nothing.",
           "Behind the router: the line outside or the provider is down. The router's own page still opens, and nothing else does.",
           "In the name lookup (DNS): everything works, but no name is found, so every site looks dead.",
+          "Nowhere at all: a login page waits for you, a blocker or a VPN says no, or the date of this device is wrong, and every secure site refuses it.",
         ],
       },
       {
         title: "How this page tells them apart",
-        text: "It knocks on your router, then asks a few servers by number, and then again by name. If the numbers answer and the names don't, it is the lookup. If only the router answers, it is what lies behind it. Each verdict says how sure it is, and why.",
+        text: "It knocks on your router, then asks a few servers by number, and then again by name. If the numbers answer and the names don't, it is the lookup. If only the router answers, it is what lies behind it. It also matters how they fail: on a dead line questions get lost, while a login page or a firewall says no at once. Each verdict shows the questions that led to it, how sure it is, and what else it could be.",
       },
       {
         title: "What to do, in this order",
@@ -330,9 +332,9 @@ export const ANSWERS: Answer[] = [
     slug: "is-it-down",
     ask: "Is it down, or is it me?",
     title: "Is it down or is it me? Live outage check",
-    description: `Checks ${SERVICES.length} services from your own connection and puts the answer beside what each company's status page admits: Cloudflare, AWS, Google Cloud, Azure, GitHub, Discord and more.`,
+    description: `Type any site and see whether it is down for everyone or just for you. ${SERVICES.length} services are checked from your own connection, beside what their own status pages admit.`,
     short:
-      "Usually it is them. This page asks twice: whether each service answers from your own connection, and what the company itself admits. When the two disagree, that tells you the most.",
+      "Usually it is them. Type any site, and it is asked from here and from other people's networks. The big ones are asked anyway, and put beside what the company itself admits. When the two disagree, that tells you the most.",
     first: "status",
     sections: [
       {
@@ -346,12 +348,93 @@ export const ANSWERS: Answer[] = [
         ],
       },
       {
+        title: "Down for everyone, or just for you?",
+        text: "A site that is silent from here proves nothing by itself. So your question is also sent to small helpers that volunteers run in other networks: one at your own provider if there is one, one in your country, and three on other continents. If they get through and you don't, it is your side, and the page says which part. The helpers belong to Globalping, which makes public which site was asked about.",
+      },
+      {
         title: "Why half the internet falls over at once",
         text: "Because most of it stands on a few companies. When Cloudflare or AWS has a bad morning, shops, games and banks go down together, and each of them looks guilty. That is why the internet providers and data centres come first here, and why trouble there is shouted from the top of the page.",
       },
       {
         title: "What a status page won't tell you",
         text: "Companies write their own, and they write slowly. Some services, like YouTube, Netflix, Spotify and X, publish nothing a page could read, so for those you only see whether they answer.",
+      },
+    ],
+  },
+  {
+    slug: "bgp-hijack-test",
+    ask: "Does my provider follow hijacked routes?",
+    title: "BGP hijack test: does your provider check?",
+    description:
+      "Tests from your own connection whether your provider refuses hijacked BGP routes (RPKI), and whether it has signed its own addresses. Takes seconds, and nothing to install.",
+    short:
+      "The internet finds its way by hearsay: networks tell each other where addresses live, and anyone can lie. Careful providers check a signature first. This page finds out whether yours does, with an address that is signed wrongly on purpose.",
+    first: "road",
+    sections: [
+      {
+        title: "What a hijacked route is",
+        text: "Your provider learns from its neighbours which network holds which address, by a protocol called BGP. It has no lie detector. In 2008 a provider in Pakistan told the world that YouTube lived there, and for two hours much of the world believed it. In 2018 somebody did the same with Amazon's name servers, to rob the visitors of a site for digital money.",
+      },
+      {
+        title: "How it is measured",
+        text: "Cloudflare announces two addresses for whoever wants to know. One is signed as it should be, the other carries a false signature. This page asks both. If only the first answers, somebody on your way checks. If both do, nobody does. It is the test of isbgpsafeyet.com, made on your line.",
+      },
+      {
+        title: "What the result means",
+        list: [
+          "Refused: your provider, or the bigger one it buys from, throws away routes with a false signature.",
+          "Followed: whoever announces a stranger's address can have your traffic come to them. What is encrypted stays encrypted, but it can still be lost, delayed or counted.",
+          "Its own addresses not signed: if somebody claims your provider's addresses, nobody else can tell who is lying.",
+          "Couldn't be told: the honest address didn't answer either, so the silence of the other one proves nothing.",
+        ],
+      },
+      {
+        title: "What you can do about it",
+        steps: [
+          "Nothing in your router helps. The check has to happen at the provider.",
+          "Write to them: “Please drop RPKI-invalid routes, and create ROAs for your addresses.” Whoever runs the network will understand.",
+          "On a network you don't trust, a VPN or Cloudflare's WARP takes your traffic to somebody who checks.",
+        ],
+      },
+    ],
+  },
+  {
+    slug: "dns-leak-test",
+    ask: "Who can see which sites I open?",
+    title: "DNS leak test: who looks up your names?",
+    description:
+      "See who runs the DNS server you use, whether it falls for forged answers (DNSSEC), and whether the names of the sites you open can be read on the way (ECH).",
+    short:
+      "Whoever looks up names for you sees the name of every site you open. Press “check”: this page asks for a name nobody has ever used, and the far end tells it who came to ask.",
+    first: "road",
+    sections: [
+      {
+        title: "Is it a leak?",
+        list: [
+          "Without a VPN, it is normal that your provider's name shows up here. It isn't a leak, it is the default.",
+          "With a VPN, only the VPN's own name server should show up. If your provider is there too, your questions go around the tunnel: that is the leak.",
+          "If you have set 1.1.1.1 or 8.8.8.8, Cloudflare or Google should show up. If not, something in between is answering for them.",
+        ],
+      },
+      {
+        title: "Three people can read along",
+        text: "The name server, because you ask it. Whoever carries your line, because most sites are still greeted by name before the encryption starts. And the site itself, of course. What you read or type there stays between you and the site.",
+      },
+      {
+        title: "What forged names are",
+        text: "Names can be signed (DNSSEC), so that nobody can send you to a false address. That only helps if your name server looks at the signature. This page opens two names that are signed wrongly on purpose. If one of them opens, yours doesn't look.",
+      },
+      {
+        title: "How to be read less",
+        steps: [
+          "Choose a name server you trust more than your provider: 1.1.1.1, 9.9.9.9 or another, in the router or on the device.",
+          "Turn on “secure DNS” in the browser. Your questions are then encrypted, and newer browsers also hide the names of sites that offer it (ECH).",
+          "On a VPN, turn on its own DNS or its leak protection, and test again.",
+        ],
+      },
+      {
+        title: "Who learns about this test",
+        text: "The two places that keep the test names, dnscheck.tools and ippacket.stream, see your address, as any site does. The page asks them only when you press the button or let it investigate. Nothing of it is kept here.",
       },
     ],
   },
