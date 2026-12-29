@@ -1,0 +1,42 @@
+name: The verdict was wrong
+description: It blamed the wrong one, was too sure of itself, or found nothing where there was something.
+title: "Wrong: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This is the most useful thing anyone can send. Thank you for taking the time while your internet was broken.
+  - type: textarea
+    id: why
+    attributes:
+      label: What did it say?
+      description: >
+        Type `why` into the console, near the end of the page, and paste what it prints. Not `report`: that one has your
+        public address in it, and this page is public. If it's too late for that, the headline from memory will do.
+      placeholder: |
+        Does anything outside answer? Nothing: not Cloudflare, not Google, not this site.
+        Is this device on a network? The browser says so.
+        ...
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: truth
+    attributes:
+      label: What was really wrong, and how did you find out?
+      placeholder: The router's cable to the wall was loose. I pushed it back in and everything worked.
+    validations:
+      required: true
+  - type: input
+    id: where
+    attributes:
+      label: Which browser, on what?
+      placeholder: Safari on an iPhone, on hotel wifi
+    validations:
+      required: true
+  - type: textarea
+    id: else
+    attributes:
+      label: Anything odd about the network?
+      description: A VPN, an ad blocker, a company's firewall, two routers in a row. Skip it if there's nothing.
