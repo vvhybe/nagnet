@@ -7,12 +7,12 @@ only the maintainer sees it until it is fixed. If it checks out, you are named i
 If GitHub doesn't offer you that form, open an issue that says you found a hole and nothing about what it is. You'll be
 told there where to send the rest.
 
-There is one version, the one on `main`, which is what runs on speed.vvhybe.app.
+There is one version, the one on `main`, which is what runs on nagnet.vvhybe.app.
 
 **What matters most here:**
 
 - Anything that makes the page send something about its visitor to somebody who isn't on
-  [the list](https://speed.vvhybe.app/privacy), or before it says so. The visitor's address going to Shodan or a blocklist
+  [the list](https://nagnet.vvhybe.app/privacy), or before it says so. The visitor's address going to Shodan or a blocklist
   without a press of the button would be such a thing.
 - Text from outside that ends up as more than text. The page shows what forty companies, a few feeds and total strangers
   write.

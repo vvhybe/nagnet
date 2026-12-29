@@ -20,7 +20,7 @@ one answers with the cable out. So the watch asks Cloudflare in its place.
 
 ## On Cloudflare Pages
 
-It is made for this, and it is where speed.vvhybe.app lives. Connect the repository and set two fields:
+It is made for this, and it is where nagnet.vvhybe.app lives. Connect the repository and set two fields:
 
 | Field | Value |
 | --- | --- |
@@ -82,5 +82,5 @@ your changes too.
 ## What it costs others
 
 Your visitors' browsers ask the outside, not your server, and nobody involved wants a key. But the speed test runs on
-Cloudflare's own servers, up to 450 MB a time, and the rest of [the list](https://speed.vvhybe.app/privacy) are people
+Cloudflare's own servers, up to 450 MB a time, and the rest of [the list](https://nagnet.vvhybe.app/privacy) are people
 who answer strangers for free. Don't run it in a loop.

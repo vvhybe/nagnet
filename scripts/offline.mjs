@@ -3,6 +3,7 @@
 import { createHash } from "node:crypto";
 import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, relative, sep } from "node:path";
+import { SITE } from "../src/site.ts";
 
 const DIST = "dist";
 /**
@@ -39,7 +40,10 @@ const urls = files.map((f) => (f === "index.html" ? "/" : `/${f}`));
 const version = hash.digest("hex").slice(0, 12);
 writeFileSync(
   join(DIST, "sw.js"),
-  template.replace("__VERSION__", version).replace("__FILES__", JSON.stringify(urls, null, 2)),
+  template
+    .replace("__VERSION__", version)
+    .replace("__FILES__", JSON.stringify(urls, null, 2))
+    .replace("__HOME__", SITE.url),
 );
 const kb = files.reduce((sum, f) => sum + readFileSync(join(DIST, f)).length, 0) / 1024;
 console.log(`offline: ${files.length} files, ${Math.round(kb)} KB, version ${version}`);

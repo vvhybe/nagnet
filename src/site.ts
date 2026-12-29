@@ -13,6 +13,6 @@ export const SITE = {
   title: "Speed test and internet monitor: find what's wrong",
   description:
     "Free internet speed test: download, upload, ping and jitter, rated for gaming, calls and streaming. Left open, it logs every outage and finds out who is to blame.",
-  url: "https://speed.vvhybe.app",
+  url: "https://nagnet.vvhybe.app",
   repo: "https://github.com/vvhybe/nagnet",
 };
