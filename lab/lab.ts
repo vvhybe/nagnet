@@ -53,12 +53,20 @@ export const buildLab = () => docker("build", "-q", "-t", "wifi-lab", fileURLToP
 /** Starts a line of its own under `name`, in place of one left over from a run that was stopped. */
 export async function openLab(name: string, address = "127.0.0.1"): Promise<Lab> {
   const box = `wifi-lab-${name}`;
-  await docker("rm", "-f", box).catch(() => {});
   const ports = ["8080/tcp", "8081/tcp", "3478/udp"];
   const publish = ports.flatMap((port) => ["-p", `${address}::${port}`]);
   const password = randomBytes(16).toString("hex");
   const settings = ["--cap-add", "NET_ADMIN", "-e", `LAB_PASSWORD=${password}`];
-  await docker("run", "-d", "--rm", "--name", box, ...settings, ...publish, "wifi-lab");
+  for (let tries = 1; ; tries++) {
+    await docker("rm", "-f", box).catch(() => {});
+    try {
+      await docker("run", "-d", "--rm", "--name", box, ...settings, ...publish, "wifi-lab");
+      break;
+    } catch (e) {
+      // Docker without root can't see which ports other programs on this PC hold, and picks a taken one now and then
+      if (tries === 5 || !/address already in use/.test(String(e))) throw e;
+    }
+  }
   const [filesAt, beatAt, relayAt] = await Promise.all(ports.map((port) => docker("port", box, port)));
   const [beat, files] = [`http://${beatAt}/beat.txt`, `http://${filesAt}`];
   const relay = { urls: [`turn:${relayAt}?transport=udp`], username: "lab", credential: password };
