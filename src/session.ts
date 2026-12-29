@@ -1,5 +1,6 @@
 import { askApple } from "./clues/apple";
 import { connection, readDevice, readLink } from "./clues/device";
+import { keepHere, learnHere, leaveHere } from "./clues/here";
 import { identify } from "./clues/identity";
 import { shortName } from "./clues/names";
 import { askRouter } from "./clues/router";
@@ -9,18 +10,25 @@ import { askUdp } from "./clues/udp";
 import { callWorld } from "./clues/world";
 import { EMPTY, type Case, type Handshake, type Point } from "./detective/case";
 import { deduce, type Finding } from "./detective/deduce";
-import { locate, type Location } from "./detective/locate";
+import { locate, NOTHING_KNOWN, type Afar, type Location } from "./detective/locate";
+import { HERE } from "./detective/tree";
 import { numbers, quality } from "./detective/quality";
 import { sneer } from "./detective/tongue";
+import { askLookups } from "./road/lookups";
+import { askRoutes } from "./road/routes";
+import { askWorld, type Mine, type Place } from "./road/world";
 import { askAttacks, type Attack } from "./security/attacks";
 import { checkBrowser, type BrowserCheck } from "./security/browser";
+import { askLists, type Listed } from "./security/lists";
 import { holesOf, type Hole } from "./security/nvd";
 import { askOutside, type Outside } from "./security/outside";
+import { askRadar, type News } from "./security/radar";
 import { testSpeed } from "./speed/run";
 import type { Phase, SpeedNote } from "./speed/speed.worker";
 import { alertsNow, type Alert } from "./status/alerts";
 import { keepSeen, readSeen } from "./status/seen";
 import { lookNearby } from "./status/nearby";
+import type { Official } from "./status/read";
 import { BOARDS, heard, readGithubPast, readOfficials, type Officials, type Record90 } from "./status/sources";
 import { keepHistory, NOTHING, readHistory, type History } from "./watch/history";
 import { minuteOf, steadiness, type Minute } from "./watch/steady";
@@ -41,13 +49,28 @@ export type Line = { id: number; at: number; text: string; tone: Tone };
 export type Safety = {
   browser: BrowserCheck | null;
   attacks: { total: number; latest: Attack[] } | null;
+  /** What Cloudflare saw happen to the internet lately. */
+  radar: News[] | null;
   router: { model: string; total: number; holes: Hole[] } | null;
   outside: Outside | null;
+  /** The lists of spammers and attackers this address is on. */
+  lists: { asked: number; on: Listed[] } | null;
   /** What is being asked right now, and what went wrong with it. */
   asking: "router" | "outside" | null;
   trouble: { router?: string; outside?: string };
 };
-const UNASKED: Safety = { browser: null, attacks: null, router: null, outside: null, asking: null, trouble: {} };
+const UNASKED: Safety = {
+  ...{ browser: null, attacks: null, radar: null, router: null, outside: null, lists: null },
+  ...{ asking: null, trouble: {} },
+};
+
+/** A site that the visitor asked about, seen from here and from elsewhere. */
+export type Elsewhere = {
+  host: string | null;
+  asking: boolean;
+  answer: { mine: Mine; places: Place[] } | null;
+  trouble: string | null;
+};
 
 export type Session = {
   /** What is going on, null when nothing is. */
@@ -67,6 +90,9 @@ export type Session = {
   /** The watch, minute by minute, for as long as the page is open. */
   minutes: Minute[];
   safety: Safety;
+  elsewhere: Elsewhere;
+  /** Being asked whether the line can be fooled. */
+  roading: boolean;
   /** The detective is rude, unless he is asked not to be. */
   kind: boolean;
   /** The alerts that were seen, by name: they no longer shout. */
@@ -94,6 +120,8 @@ const START: Session = {
   history: NOTHING,
   minutes: [],
   safety: UNASKED,
+  elsewhere: { host: null, asking: false, answer: null, trouble: null },
+  roading: false,
   kind: false,
   seen: [],
   officialAt: null,
@@ -156,11 +184,29 @@ export function look(o: { aloud?: boolean; asking?: boolean; router?: string } =
   return looking;
 }
 
+/** What was heard from outside can explain a dead line, as long as it is fresh and of the network this device is on. */
+const FRESH_MS = 30 * 60_000;
+let leftAt = 0;
+function afar(): Afar {
+  const { officialAt, case: c } = state;
+  const fresh = officialAt !== null && officialAt > leftAt && Date.now() - officialAt < FRESH_MS;
+  const bad = (told: Official | null | undefined) =>
+    told && told.incidents.find((i) => i.level === "critical" || i.level === "alert");
+  // the servers that a look asks, and the boards of who runs them; this site stands on Cloudflare
+  const run: Record<string, string[]> = { Cloudflare: ["Cloudflare", HERE], "Google Cloud": ["Google"] };
+  const down = Object.entries(run).flatMap(([board, names]) => {
+    const told = c.official?.[board];
+    return told?.health === "outage" || bad(told) ? names : [];
+  });
+  return fresh ? { provider: bad(c.nearby?.provider)?.title ?? null, down } : NOTHING_KNOWN;
+}
+
 async function lookNow({ aloud = true, asking, router }: Parameters<typeof look>[0] & object): Promise<Location> {
   const device = readDevice();
   const door = asking || router ? await askRouter({ asking: true, typed: router }) : undefined;
   const scene = await lookAround(door);
-  const where = locate(scene, device.os);
+  const where = locate(scene, device.os, afar());
+  if (!isOut(where.kind)) learnHere({ worked: true });
   const before = state.where?.kind;
   set({ where });
   learn({ device, scene });
@@ -182,6 +228,10 @@ async function lookNow({ aloud = true, asking, router }: Parameters<typeof look>
     set({ history: keepHistory({ ...state.history, outages: [...state.history.outages, closed] }) });
     void meet();
     void askAround();
+    if (!state.light) {
+      void askSafety();
+      void askRoadOnly();
+    }
   }
   if (now?.from !== state.outage?.from || now?.kind !== state.outage?.kind) set({ outage: now });
   return where;
@@ -210,7 +260,14 @@ const meet = (): Promise<void> => (meeting ??= meetNow().finally(() => (meeting 
 async function meetNow() {
   const who = await identify();
   if (!who) return;
+  const before = state.case.who;
   learn({ who });
+  if (before && before.asn !== who.asn) {
+    // another network: what was found out about the one before isn't true of this one
+    leaveHere();
+    learn({ routes: null, lookups: null, nearby: null });
+    learnSafety({ outside: null, lists: null });
+  }
   say(
     `You are ${who.ip}${who.provider ? `, a customer of ${shortName(who.provider)}` : ""}. Cloudflare answers from ${who.colo}.`,
   );
@@ -311,15 +368,17 @@ export async function investigate() {
       askApple(),
       settled,
     ]);
-    learn({ udp, apple, ...(handshake && { handshake }) });
-    if (udp)
+    const out = isOut(where.kind);
+    // on a dead line their silence says nothing about them
+    if (!out) learn({ udp, apple, ...(handshake && { handshake }) });
+    if (udp && !out)
       say(
         udp.open
           ? `UDP gets through${udp.nat ? `, and your router is ${udp.nat === "easy" ? "relaxed" : "strict"} about it` : ""}.`
           : "UDP gets no answer.",
       );
     // without names the test may still get through, on what the browser remembers
-    if (isOut(where.kind) && where.kind !== "names") {
+    if (out && where.kind !== "names") {
       set({ trouble: "No speed test: there is no line to test. Find the break first." });
       return;
     }
@@ -350,7 +409,7 @@ export async function investigate() {
 
     set({ step: "around" });
     say("Calling the services and the far side of the world.");
-    const [world] = await Promise.all([callWorld(), askAround()]);
+    const [world] = await Promise.all([callWorld(), askAround(), checkRoad()]);
     learn({ world });
     const services = state.case.services!;
     const asked = services.filter((s) => !s.blocked);
@@ -420,13 +479,51 @@ const readKind = () => {
   }
 };
 
+// ---- whether the line can be fooled
+
+let road: Promise<void> | null = null;
+/** Hijacked routes, forged names and who reads along. Asked twice at once, it asks once. */
+export const checkRoad = (): Promise<void> =>
+  (road ??= checkRoadNow().finally(() => {
+    road = null;
+    set({ roading: false });
+  }));
+
+async function checkRoadNow() {
+  set({ roading: true });
+  await meeting; // whose routes they are is only known once it is known who the visitor is
+  await Promise.all([askRoadOnly(), askLookups().then((lookups) => learn({ lookups }))]);
+}
+/** The part that only asks who is asked anyway, and RIPE. */
+async function askRoadOnly() {
+  await meeting;
+  const routes = await askRoutes(state.case.who);
+  if (routes.refuses === false && state.case.routes?.refuses !== false)
+    say("Went to an address with a false signature, and got there. Your provider doesn't check routes.", "warn");
+  learn({ routes });
+}
+
+/** Whether a site is down, or only from here. Globalping makes public what it is asked, so only what was typed. */
+export async function askElsewhere(host: string) {
+  if (state.elsewhere.asking) return;
+  set({ elsewhere: { host, asking: true, answer: null, trouble: null } });
+  try {
+    const answer = await askWorld(host, state.case.who);
+    set({ elsewhere: { host, asking: false, answer, trouble: null } });
+  } catch (e) {
+    const trouble =
+      e instanceof TypeError || (e as Error).name === "TimeoutError" ? "Globalping didn't answer." : why(e);
+    set({ elsewhere: { host, asking: false, answer: null, trouble } });
+  }
+}
+
 // ---- the holes: in this browser, in the router, and in everything else
 
 const learnSafety = (patch: Partial<Safety>) => set({ safety: { ...state.safety, ...patch } });
 
 /** The visitor's own browser, and what attackers use at the moment. Asked once: both change by the day. */
 async function askSafety() {
-  const { browser, attacks } = state.safety;
+  const { browser, attacks, radar } = state.safety;
   const device = state.case.device;
   await Promise.all([
     !browser &&
@@ -439,6 +536,11 @@ async function askSafety() {
     !attacks &&
       askAttacks().then(
         (told) => learnSafety({ attacks: told }),
+        () => {},
+      ),
+    !radar &&
+      askRadar().then(
+        (told) => learnSafety({ radar: told }),
         () => {},
       ),
   ]);
@@ -460,12 +562,16 @@ export async function checkModel(model: string) {
   learnSafety({ asking: null });
 }
 
-/** What Shodan has on this address. It learns the address by being asked, so only when the visitor says so. */
+/** What Shodan and the blocklists have on this address. They learn it by being asked: only when the visitor says so. */
 export async function lookFromOutside() {
   const { who } = state.case;
   if (!who || state.safety.asking) return;
   learnSafety({ asking: "outside", trouble: {} });
-  say("Asking Shodan what it has on this address.");
+  say("Asking Shodan and the blocklists what they have on this address.");
+  const listed = askLists(who.ip).then((lists) => {
+    learnSafety({ lists });
+    if (lists?.on.length) say(`This address is on the list of ${lists.on.map((l) => l.name).join(", ")}.`, "warn");
+  });
   try {
     const outside = await askOutside(who.ip);
     learnSafety({ outside });
@@ -478,6 +584,7 @@ export async function lookFromOutside() {
   } catch (e) {
     learnSafety({ trouble: { outside: why(e) } });
   }
+  await listed;
   learnSafety({ asking: null });
 }
 
@@ -594,10 +701,16 @@ export function begin() {
     if (state.light) return;
     void askAround();
     void askSafety();
+    void askRoadOnly();
   });
   watch();
   keepAsking();
-  window.addEventListener("offline", () => onChange("The browser says the network is gone."));
+  window.addEventListener("offline", () => {
+    leaveHere();
+    leftAt = Date.now();
+    onChange("The browser says the network is gone.");
+  });
+  window.addEventListener("pagehide", keepHere);
   window.addEventListener("online", () => onChange("The browser says the network is back."));
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "visible") excusedUntil = epoch() + 5000;

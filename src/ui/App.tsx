@@ -4,14 +4,16 @@ import dynamic from "next/dynamic";
 import { Fragment, useEffect, useState, type ReactNode } from "react";
 import type { Part } from "../answers/answers";
 import { quality } from "../detective/quality";
-import { askAround, begin, investigate } from "../session";
+import { askAround, begin, checkRoad, investigate } from "../session";
 import { Activity } from "./Activity";
 import { Alarm } from "./Alarm";
 import { cover, Panel } from "./bits";
 import { Connection } from "./Connection";
-import { Pill } from "./controls";
+import { Live, Pill } from "./controls";
 import { Dressed } from "./Dressed";
+import { Elsewhere } from "./Elsewhere";
 import { Servers, Session as LongSession } from "./Play";
+import { Road } from "./Road";
 import { Security } from "./Security";
 import { Findings, Uses } from "./Findings";
 import { Light } from "./Light";
@@ -87,10 +89,25 @@ export function App({ ask, first = "speed", answer, more }: Props) {
             </Pill>
           }
         >
+          <Elsewhere s={s} />
           <Services c={s.case} seen={s.seen} />
         </Panel>
         <StatusCards s={s} />
       </>
+    ),
+    road: (
+      <Panel
+        title="Can your line be fooled?"
+        about="Networks tell each other where addresses live, and name servers tell you where sites are. Both believe a lie, unless somebody checks."
+        aside={
+          <Pill disabled={!!s.step || s.roading || !!s.where?.at} onClick={() => void checkRoad()}>
+            {s.roading && <Live />}
+            {s.roading ? "checking" : s.case.lookups ? "check again" : "check"}
+          </Pill>
+        }
+      >
+        <Road s={s} />
+      </Panel>
     ),
     security: (
       <Panel title="How exposed you are">

@@ -1,3 +1,4 @@
+import { isHome } from "../clues/router";
 import type { BeatNote, BeatOrder } from "./beats.worker";
 import type { Clock, Shot } from "./evidence";
 import { ordersTo, READY } from "./orders";
@@ -9,12 +10,14 @@ import { ordersTo, READY } from "./orders";
  */
 
 /**
- * What is asked for: a file beside the page, which is out on the internet with it. A page served by this very machine
- * would only hear itself, and call a dead line calm, so there Cloudflare is asked instead.
+ * A file beside the page, which is out on the internet with it. Null: the page comes from this very machine or from
+ * the home around it, and whoever hears it answer has heard nothing of the internet.
  */
+export const ownBeat = (host: string) =>
+  /^(localhost|127\.[\d.]+|\[::1\]|.+\.local)$/.test(host) || isHome(host) ? null : "/beat.txt";
+/** What is asked for: that file, or Cloudflare where it would call a dead line calm. */
 export const beatFor = (host: string) =>
-  process.env.NEXT_PUBLIC_BEAT ??
-  (/^(localhost|127\.[\d.]+|\[::1\])$/.test(host) ? "https://cloudflare-dns.com/cdn-cgi/trace" : "/beat.txt");
+  process.env.NEXT_PUBLIC_BEAT ?? ownBeat(host) ?? "https://cloudflare-dns.com/cdn-cgi/trace";
 
 const EVERY_MS = 250;
 /** The first answers include opening the connection. */

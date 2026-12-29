@@ -275,3 +275,55 @@ describe("what it is good for", () => {
     expect(quality(c({ speed: speed({ idle: [], down: null, up: null }) }))).toBeNull();
   });
 });
+
+describe("whom the line believes", () => {
+  const routes = (o: Partial<NonNullable<Case["routes"]>>) => ({ refuses: null, signed: null, hidden: null, ...o });
+  it("a provider that follows false routes is named, and one that refuses them gets its due", () => {
+    expect(ids(c({ routes: routes({ refuses: false }) }))).toContain("fooled");
+    expect(ids(c({ routes: routes({ refuses: true }) }))).toContain("careful");
+  });
+  it("what couldn't be told accuses nobody and clears nobody", () => {
+    const found = ids(c({ routes: routes({}), lookups: { checks: null, by: [] } }));
+    expect(found).not.toContain("fooled");
+    expect(found).not.toContain("careful");
+    expect(found).not.toContain("forged-names");
+  });
+  it("addresses signed for another network are trouble, unsigned ones are only a pity", () => {
+    expect(ids(c({ who: WHO, routes: routes({ signed: "wrong" }) }))).toContain("signed-wrong");
+    expect(ids(c({ who: WHO, routes: routes({ signed: "no" }) }))).not.toContain("signed-wrong");
+  });
+  it("a name server that believes forged names is told on", () =>
+    expect(ids(c({ lookups: { checks: false, by: [] } }))).toContain("forged-names"));
+  it("the report says it in the words a provider knows, and what isn't known isn't a no", () => {
+    const told = report(
+      c({
+        who: WHO,
+        routes: routes({ refuses: false }),
+        lookups: { checks: null, by: [{ asn: 13335, name: "Cloudflare" }] },
+      }),
+      null,
+      [],
+      "https://speed.example",
+    );
+    expect(told).toContain("Refuses hijacked routes (RPKI): no");
+    expect(told).toContain("Refuses forged names (DNSSEC): not known");
+    expect(told).toContain("Names looked up by: Cloudflare (AS13335)");
+  });
+});
+
+it("a dead line has no news of IPv6", () => {
+  const reply = (ok: boolean) => ({ ok, ms: 20, late: false });
+  const seen = (numbers: boolean, v6: boolean | null): Case => ({
+    ...EMPTY,
+    who: { ip: "203.0.113.7", v6: null, country: "MA" } as Case["who"],
+    scene: {
+      byNumber: [{ who: "Cloudflare", ...reply(numbers) }],
+      v6: v6 === null ? null : reply(v6),
+    } as Case["scene"],
+  });
+  const says = (c: Case) => deduce(c, []).some((f) => f.id === "v6");
+  expect(says(seen(true, false))).toBe(true);
+  expect(says(seen(false, false))).toBe(false);
+  expect(says(seen(true, null))).toBe(false);
+  expect(says(seen(true, true))).toBe(false);
+});

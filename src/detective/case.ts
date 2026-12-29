@@ -18,8 +18,11 @@ export type RouterClue = {
   state: "answered" | "silent" | "unasked" | "denied" | "unsupported";
   ip: string | null;
   ms: number | null;
-  /** This address has answered before, so a silence means something. */
-  known: boolean;
+  /**
+   * Whether this address has answered before. here: since the browser joined the network it is on, so that a silence
+   * means something. once: on an earlier visit, which may have been another network.
+   */
+  met: "here" | "once" | null;
 };
 
 /** What is needed to say where a line breaks. Cheap, and gathered again each time the line goes quiet. */
@@ -27,6 +30,10 @@ export type Scene = {
   at: number;
   /** What the browser believes. False is worth something, true very little. */
   online: boolean;
+  /** On mobile data, where there is no router. Null: the browser doesn't say. */
+  mobile: boolean | null;
+  /** The internet has been reached since this browser joined the network it is on. */
+  worked: boolean;
   /** Whether this device holds an address with a way out. Null: this browser has never shown one, so no telling. */
   address: boolean | null;
   router: RouterClue;
@@ -34,6 +41,8 @@ export type Scene = {
   byNumber: Asked[];
   /** Servers asked by name. */
   byName: Asked[];
+  /** This site's own server. Null: the page comes from this very device or home, and asking it proves nothing. */
+  own: Reply | null;
   /** Names nobody has asked for before, so no memory can answer for the name server. Failed: at four companies. */
   freshName: Reply;
   v6: Reply | null;
@@ -88,6 +97,23 @@ export type Udp = {
 /** Whether this network lets Apple's Private Relay through. */
 export type PrivateRelay = { allowed: boolean };
 
+/** Whether the way through the provider can be trusted. Null: it couldn't be told. */
+export type Routes = {
+  /** A route announced by somebody with no right to it was refused, by the provider or by whoever carries it. */
+  refuses: boolean | null;
+  /** The provider's own addresses. wrong: they are signed, but not for the network that announces them. */
+  signed: "yes" | "no" | "wrong" | null;
+  /** Where a site offers to hide its name on the way, this browser takes the offer. */
+  hidden: boolean | null;
+};
+
+/** Who looks up names for this visitor, as seen from the far end. */
+export type Lookups = {
+  /** Names with a forged signature are refused. */
+  checks: boolean | null;
+  by: { asn: number; name: string }[];
+};
+
 export type Handshake = { dns: number | null; tcp: number; tls: number; first: number };
 
 export type Point = { t: number; mbps: number };
@@ -133,6 +159,8 @@ export type Case = {
   who: Identity | null;
   udp: Udp | null;
   apple: PrivateRelay | null;
+  routes: Routes | null;
+  lookups: Lookups | null;
   handshake: Handshake | null;
   speed: Speed | null;
   steady: Steady | null;
@@ -151,6 +179,8 @@ export const EMPTY: Case = {
   who: null,
   udp: null,
   apple: null,
+  routes: null,
+  lookups: null,
   handshake: null,
   speed: null,
   steady: null,

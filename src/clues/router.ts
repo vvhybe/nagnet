@@ -1,5 +1,6 @@
 import type { RouterClue } from "../detective/case";
 import { ask } from "./ask";
+import { leaveHere, learnHere, sinceJoined } from "./here";
 import { recall, remember } from "./memory";
 
 /*
@@ -51,8 +52,11 @@ export async function askRouter({
   asking = false,
   typed,
 }: { asking?: boolean; typed?: string } = {}): Promise<RouterClue> {
+  if (!navigator.onLine) leaveHere();
   const home = recall().router ?? null;
-  const none = { ip: home, ms: null, known: !!home };
+  const met = (ip: string | null): RouterClue["met"] =>
+    !ip ? null : ip === sinceJoined().router ? "here" : ip === home ? "once" : null;
+  const none = { ip: home, ms: null, met: met(home) };
   const leave = await mayKnock();
   if (leave === "unsupported" || leave === "denied") return { state: leave, ...none };
   if (leave === "prompt" && !asking) return { state: "unasked", ...none };
@@ -68,7 +72,7 @@ export async function askRouter({
   if (known) {
     const { ok, ms } = await knock(known, KNOCK_MS);
     if (ok) return found(known, ms);
-    if (typed) return { state: "silent", ip: typed, ms: null, known: typed === home };
+    if (typed) return { state: "silent", ip: typed, ms: null, met: met(typed) };
   }
   if (!asking && performance.now() - lastRound < ROUND_MS) return { state: "silent", ...none };
   lastRound = performance.now();
@@ -78,5 +82,6 @@ export async function askRouter({
 
 function found(ip: string, ms: number): RouterClue {
   remember({ router: ip });
-  return { state: "answered", ip, ms, known: true };
+  learnHere({ router: ip });
+  return { state: "answered", ip, ms, met: "here" };
 }

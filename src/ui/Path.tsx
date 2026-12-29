@@ -62,6 +62,7 @@ function detail(hop: Hop, c: Case, state: HopState): string {
       return state === "ok" ? known || "Connected" : SAID[state];
     }
     case "router":
+      if (s.mobile) return "None on mobile data";
       if (s.router.state === "answered") return `${s.router.ip}, ${ms(s.router.ms)} ms`;
       return s.router.state === "silent" ? "Keeps quiet" : "Not asked yet";
     case "provider":

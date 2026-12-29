@@ -48,6 +48,35 @@ const BROKEN: Record<Exclude<Break, "none">, string[]> = {
     "It's the router or whoever is behind it. Let me ask the router and I'll tell you which of the two to insult.",
     "One of two idiots did this. Let me check the router and we'll know whom to blame.",
   ],
+  mobile: [
+    "You are standing where phones go to die. Walk ten steps, or stay and pretend it's a retreat.",
+    "The mast can't hear you. For once it isn't what you say, it's where you stand.",
+    "One bar, no internet, and you still opened a speed test. I admire hope. In idiots.",
+  ],
+  "provider-dark": [
+    "Your whole provider went under, and it took you along. You pay for this by the month.",
+    "It isn't you, it isn't your router, it's thousands of you. Misery loves company; so does your provider.",
+    "Your provider dropped off the map. Somebody tripped over a cable, and somebody else will write that you were valued.",
+  ],
+  "turned-away": [
+    "Someone slams the door in your face, and quickly. Find the login page you closed without reading.",
+    "Every question comes back with a no. I know the feeling. Usually it's a login page, or a firewall with an ego.",
+    "The network heard you and said no. Did you log in, or did you hope nobody would ask?",
+  ],
+  clock: [
+    "Your computer thinks it's years ago. So does your haircut, but the haircut doesn't break the internet.",
+    "Every site you visit is from the future, says your clock. Either you invented time travel or you can't set a watch.",
+    "The line may be perfect. We'll never know, because your device can't read a calendar.",
+  ],
+  blocked: [
+    "The line is fine. You installed a bouncer, and now he won't let you in either.",
+    "Something on your side is saying no in your name. I'd ask who installed it, but we both know.",
+    "No server is that fast at rejecting you. This one is local. Check your extensions, then your choices.",
+  ],
+  few: [
+    "A handful of places answer and the rest are off limits. You're on a leash. Who's holding it?",
+    "This network lets out only what it likes. A school, an office, or a very lonely router.",
+  ],
   names: [
     "The internet is fine. Your name server has forgotten everybody. Use another one: 1.1.1.1, it's free.",
     "Every road is open and nobody can read the map. That's your DNS, and it's an embarrassment.",
@@ -198,10 +227,17 @@ const USES: Record<Use, Record<Score, string>> = {
 };
 export const jab = (use: Use, score: Score) => USES[use][score];
 
+/** On whom the line believes. */
+export const TRUST = {
+  fooled: "Your provider follows anyone who points down a dark alley and says “this way”. I've met smarter sheep.",
+  careful: "Your provider asks for papers before it follows anyone. I'm as surprised as you are.",
+};
+
 /** On the security of things. */
 export const SAFETY = {
   browser: "Attackers have a key to this browser and you've been too busy to update it. Do it now. I'll watch.",
   fine: "No known way in through this browser. Don't get cocky, that's what the last one said.",
   router: "That router is a door with a welcome mat. Update it, or replace it with a rock.",
+  listed: "Either somebody in your house is a criminal, or your fridge is. I'd question the fridge first.",
   open: "Your address has doors open to the whole internet. Were you expecting guests?",
 };
