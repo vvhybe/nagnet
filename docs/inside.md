@@ -131,7 +131,7 @@ the top. The sitemap, the links between pages and the tests follow that list. Al
 runs.
 
 Once a new page is live, `pnpm announce` tells the search engines of [indexnow.org](https://www.indexnow.org).
-`pnpm card` draws the icons and the picture that shared links show.
+`pnpm card` draws the icons and the pictures that shared links show, for the site and for the repository.
 
 ## The light
 

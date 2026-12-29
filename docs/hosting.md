@@ -58,8 +58,8 @@ Without it, the page says "not measured".
 
 ## Making it yours
 
-The code is under the AGPL, and that covers less than you may think. The name, the icon, the picture for shared links and
-the vvhybe mark aren't part of it, so a copy for others needs its own. Go through these once:
+The code is under the AGPL, and that covers less than you may think. The name, the icon, the pictures for shared links
+and the vvhybe mark aren't part of it, so a copy for others needs its own. Go through these once:
 
 | What | Where |
 | --- | --- |
@@ -67,6 +67,7 @@ the vvhybe mark aren't part of it, so a copy for others needs its own. Go throug
 | **The link to your source** | `repo` in the same file. The header shows it, and that is how you keep the licence's promise |
 | Icon | [`src/mark.ts`](../src/mark.ts), a few paths. `pnpm card` draws every icon in `public/` from it |
 | Picture for shared links | the same `pnpm card`, with the words from `src/site.ts` |
+| Picture for links to the repository | `pnpm card` too, as [`repository.png`](pictures/repository.png). Its joke is in [`scripts/card.mjs`](../scripts/card.mjs). GitHub shows it once you upload it in the repository's settings, under Social preview |
 | His manners | [`src/detective/tongue.ts`](../src/detective/tongue.ts). He says "nag" a lot, which makes less sense under another name |
 | Header and footer | [`src/frame/`](../src/frame) says vvhybe. Make your own, or take it out |
 | The key for search engines | the file in `public/` that is named after its content. It is this site's, so delete it or make one |
