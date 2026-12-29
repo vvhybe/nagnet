@@ -1,4 +1,5 @@
 import {
+  asOfficial,
   readCloudflare,
   readGoogle,
   readIncidents,
@@ -75,7 +76,7 @@ const meta = (...ids: string[]): Told => ({
 /** Through our own function: these feeds are public, but closed to pages (src/status/relay.ts). */
 const relayed = (name: string, page: string): Told => ({
   page,
-  read: async () => (await json(`/status/${name}`)) as Official,
+  read: async () => asOfficial(await json(`/status/${name}`)),
 });
 
 /** The most common kind: one app, and at most one page that speaks of it. */
@@ -175,7 +176,7 @@ export const COMPANIES: Company[] = [
   },
   one("AI", "Copilot", "https://copilot.microsoft.com/favicon.ico", {
     page: MICROSOFT,
-    read: async () => onlyOf((await json("/status/microsoft")) as Official, "Copilot"),
+    read: async () => onlyOf(asOfficial(await json("/status/microsoft")), "Copilot"),
   }),
   one("AI", "Grok", "https://grok.com/favicon.ico", relayed("xai", "https://status.x.ai")),
   one("AI", "DeepSeek", "https://chat.deepseek.com/favicon.svg", {

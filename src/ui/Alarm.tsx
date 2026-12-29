@@ -1,5 +1,7 @@
 import { CaretDown } from "@phosphor-icons/react";
 import { useEffect, useRef, useState } from "react";
+import { APP } from "../app";
+import { OUT_ICON } from "../mark";
 import { acknowledge, alerts, type Session } from "../session";
 import { countOf, type Alert } from "../status/alerts";
 import type { Level } from "../status/read";
@@ -34,13 +36,16 @@ export function Alarm({ s }: { s: Session }) {
   const news = all.filter((a) => !s.seen.includes(a.id));
   const first = news.at(0);
   const loud = first && (first.level === "critical" || first.level === "alert");
-  const title = first && `${LEVEL[first.level].word}: ${first.who}`;
+  const out = !!s.outage && first?.who === "Your line";
+  const title = first && (out && !s.kind ? "Nag, nag. Your line broke" : `${LEVEL[first.level].word}: ${first.who}`);
   useEffect(() => {
     if (!loud || !title) return;
     // Only while the tab is out of sight. In sight the bar says it, and a search engine, which looks at the page as a
     // visitor does, would take the alarm for the page's name.
     let own = document.title;
+    const icon = document.querySelector<HTMLLinkElement>('link[rel="icon"]');
     const tell = () => {
+      if (icon) icon.href = out && document.hidden ? OUT_ICON : APP.icon;
       if (document.title !== title) own = document.title; // Next writes it late, and again on another page
       const now = document.hidden ? title : own;
       if (document.title !== now) document.title = now;
@@ -53,8 +58,9 @@ export function Alarm({ s }: { s: Session }) {
       head.disconnect();
       document.removeEventListener("visibilitychange", tell);
       document.title = own;
+      if (icon) icon.href = APP.icon;
     };
-  }, [loud, title]);
+  }, [loud, title, out]);
 
   const seen = () => {
     acknowledge(all);

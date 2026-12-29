@@ -14,6 +14,7 @@ import {
   current,
   investigate,
   look,
+  remark,
   say,
 } from "../session";
 import { SITE } from "../site";
@@ -45,6 +46,15 @@ export const COMMANDS: Record<string, Command> = {
       say(`${where.title}${where.at ? ` [${where.confidence}]` : ""}.`, where.at ? "bad" : "good");
       if (where.or.length) say(`Most likely: ${CAUSES[where.cause]}`);
       where.or.forEach((other) => say(`Could also be: ${CAUSES[other]}`));
+    },
+  },
+  nag: {
+    use: "nag",
+    what: "one more word from the detective",
+    run() {
+      const s = current();
+      if (s.kind) return say("You told me to stop nagging. I'm enjoying it more than you are.");
+      say(remark(s, Math.floor(Math.random() * 1000)) ?? "Nothing has been looked at yet.");
     },
   },
   router: {
@@ -215,7 +225,7 @@ export const COMMANDS: Record<string, Command> = {
     what: "the case in plain text, for your provider",
     run() {
       const s = current();
-      report(s.case, s.where, s.findings, SITE.name)
+      report(s.case, s.where, s.findings, SITE.full)
         .split("\n")
         .forEach((l) => say(l || " "));
     },

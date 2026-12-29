@@ -10,7 +10,7 @@ export default function NotFound() {
       <div className="text-center text-base">
         <h1 className="font-display text-3xl font-medium text-balance">There is nothing here</h1>
         <p className="mt-3 text-balance text-dim">
-          The address is wrong, or the page is gone. Your line is fine, for once.{" "}
+          Nag, nag. Who's there? Not this page. The address is wrong, or it is gone. Your line is fine, for once.{" "}
           <Link href="/" className="text-fg underline underline-offset-4">
             Back to the start
           </Link>

@@ -8,7 +8,7 @@ export const metadata: Metadata = {
   metadataBase: new URL(SITE.url),
   applicationName: SITE.name,
   ...metaOf({ title: SITE.title, description: SITE.description, path: "/" }),
-  icons: { icon: [{ url: "/icon.svg", type: "image/svg+xml" }], apple: "/icon-192.png" },
+  icons: { icon: [{ url: "/icon.svg", type: "image/svg+xml" }], apple: "/icon-full.png" },
 };
 
 export const viewport: Viewport = {
