@@ -1,4 +1,4 @@
-vvhybe Speed Test
+Nagnet, the vvhybe speed test
 Copyright (c) 2026 Yassine Bouba (vvhybe)
 
 The source code is free software under the GNU Affero General Public License,
@@ -6,9 +6,10 @@ version 3 only: see LICENSE. In short, and without replacing it: use it, read
 it, change it and share it. Whoever gives out a changed copy, or runs one for
 others over a network, has to offer them its source under the same licence.
 
-NOT covered, all rights reserved: the app icon, the picture for shared links
-(public/card.png), the README's banner (docs/pictures/banner-*.webp), and the
-vvhybe name and mark. A copy of your own needs a name and an icon of its own.
+NOT covered, all rights reserved: the name Nagnet and its mark, the magnet
+(src/mark.ts and the pictures in public/), the README's banner
+(docs/pictures/banner-*.webp), and the vvhybe name and mark. A copy of your
+own needs a name and an icon of its own.
 
 What was published before version 0.2.0 was under the MIT licence, and that
 earlier code keeps it.

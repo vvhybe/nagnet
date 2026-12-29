@@ -5,6 +5,7 @@ import type { Location } from "../detective/locate";
 import { report } from "../detective/report";
 import { numbers } from "../detective/quality";
 import { checkRouter, investigate, look, remark, setKind, setLight, type Session, type Step } from "../session";
+import { MARK } from "../mark";
 import { SITE } from "../site";
 import { cx, PANEL, plural, Sign, SURE, WEIGHTS } from "./bits";
 import { Field, Live, Pick, Pill } from "./controls";
@@ -45,7 +46,7 @@ export function Verdict({ s }: { s: Session }) {
 
 /** While he works, he keeps talking. */
 const MUTTERS: Partial<Record<Step, string>> = {
-  looking: "Don't touch anything. That's usually how these things start.",
+  looking: "Nag, nag. Who's there?",
   idle: "Hold still. I'm taking its pulse.",
   down: "This may hurt. Not me.",
   up: "Now the way up, which nobody checks. That's where the lies are.",
@@ -134,7 +135,7 @@ function Actions({ s, broken }: { s: Session; broken: boolean }) {
   const [copied, setCopied] = useState(false);
   const copy = async () => {
     try {
-      await navigator.clipboard.writeText(report(s.case, s.where, s.findings, SITE.name));
+      await navigator.clipboard.writeText(report(s.case, s.where, s.findings, SITE.full));
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     } catch {
@@ -181,11 +182,19 @@ function Actions({ s, broken }: { s: Session; broken: boolean }) {
         onClick={() => setKind(!s.kind)}
         className="relative self-start text-sm text-dim underline decoration-fg/25 underline-offset-4 before:absolute before:-inset-3 hover:text-fg hover:decoration-signal sm:self-end"
       >
-        {s.kind ? "tell me what you really think" : "be nice"}
+        {s.kind ? "nag me" : "stop nagging"}
       </button>
     </div>
   );
 }
+
+/** The mark, at work: its tips flash with every answer of the watch, and are red while none comes. */
+const Magnet = ({ beat, out }: { beat: number; out: boolean }) => (
+  <svg viewBox="10 9 28 30" className="mb-1 h-8 w-auto shrink-0 max-sm:hidden" aria-hidden>
+    <path d={MARK.body} className="fill-fg" />
+    <path key={out ? "out" : beat} d={MARK.tips} className={out ? "fill-alarm" : "tick fill-signal"} />
+  </svg>
+);
 
 const SHOWN = 120;
 /** The signal itself: one stroke a second, as tall as the answer took long. A silence runs the full height, in red. */
@@ -198,6 +207,7 @@ function Signal({ s }: { s: Session }) {
   const now = took.at(-1);
   return (
     <div className="relative flex items-end gap-5 border-t border-edge px-5 py-3 sm:px-7">
+      <Magnet beat={beats.findLast((b) => b.back !== null)?.sent ?? 0} out={!!s.outage} />
       <div className="w-24 shrink-0 readout">
         <p className="text-dim">signal</p>
         <p className={cx("text-base", s.outage ? "text-alarm" : "text-fg")}>
