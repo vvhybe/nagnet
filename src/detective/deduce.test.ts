@@ -259,6 +259,16 @@ describe("what it is good for", () => {
     expect(of(c({ speed: speed({ up: side(170, 700) }) })).Calls.held).toContain("while the line is busy");
     expect(of(c({ speed: speed(), steady: { missing: 0.03, freezes: [] } })).Calls.score).toBeLessThan(4);
   });
+  it("a line that swings about once it is full isn't called crystal clear", () => {
+    // 245 ms more than at rest, as in the lab's home with a long queue: borne evenly, a call survives that
+    const busy = (...delays: number[]) => of(c({ speed: speed({ up: { ...side(10, 0), delays } }) })).Calls;
+    expect(busy(265, 265, 265, 265, 265, 265).score).toBe(5);
+    const swings = busy(110, 265, 180, 430, 150, 330, 265, 120, 390, 300, 200);
+    expect(swings.score).toBeLessThan(4);
+    expect(swings.held).toContain("while the line is busy");
+    // a question that nobody answered is a silence, and counted as one: it says nothing of the rhythm
+    expect(busy(265, 265, 3000, 265, 265, 265).score).toBe(5);
+  });
   it("an evening that stumbles is no evening for a match", () => {
     const long = { minutes: 40, rough: 8, shaky: 4, spikes: 50, lost: 9, score: 2 as const };
     const gaming = quality(c({ speed: speed() }), long)!.find((q) => q.use === "Gaming")!;
