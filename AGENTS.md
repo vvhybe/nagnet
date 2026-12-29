@@ -30,4 +30,6 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
   text is there without scripts. A question that people type gets its page in `src/answers/answers.ts`.
 - **No private details** in code, pictures or commit messages: the repositories are public.
 - **Not measured is never shown as zero,** and the jokes never touch the facts.
+- **The docs are part of the change.** `docs/verdict.md` draws the tree and `docs/numbers.md` lists the limits of the
+  scores. `src/docs.test.ts` checks links, commands and the tree's questions, and no more than that.
 - **Before a commit:** `pnpm check && pnpm build && pnpm test`.
