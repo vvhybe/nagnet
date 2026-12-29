@@ -19,28 +19,43 @@ async function outside(page: Page) {
   await page.goto("https://speed.example/");
 }
 
-test("an extension that blocks strangers isn't taken for a dead line", async ({ page, net }) => {
-  await page.addInitScript(() => {
-    const real = window.fetch;
-    window.fetch = (what, how) =>
-      new URL(what as string, location.href).origin === location.origin
-        ? real(what, how)
-        : Promise.reject(new TypeError("Failed to fetch"));
-  });
-  void net;
-  await outside(page);
-  await expect(headline(page)).toHaveText("The line works. Something near you blocks nearly everything");
-  await expect(page.getByRole("status").first().getByText("likely")).toBeVisible();
-  await expect(panel(page)).toContainText("Sooner than any server could");
-  await expect(panel(page)).toContainText("This network only lets some places through");
-  await expect(page.getByText("down since")).toHaveCount(0);
-});
+/** A "no" on the spot tells a blocker from a dead line, and must be heard on the spot by a slow phone too. */
+for (const slower of [1, 4]) {
+  const slowDown = async (page: Page) =>
+    (await page.context().newCDPSession(page)).send("Emulation.setCPUThrottlingRate", { rate: slower });
 
-test("a filter for name servers is named, and the line isn't called clear", async ({ page, net }) => {
-  await net.blocked(NAME_SERVERS);
-  await page.goto("/");
-  await expect(headline(page)).toHaveText("The line works. Something near you blocks Cloudflare and Google");
-});
+  test(`an extension that blocks strangers isn't taken for a dead line, ${slower}x slower`, async ({ page, net }) => {
+    await slowDown(page);
+    await page.addInitScript(() => {
+      const real = window.fetch;
+      window.fetch = (what, how) =>
+        new URL(what as string, location.href).origin === location.origin
+          ? real(what, how)
+          : Promise.reject(new TypeError("Failed to fetch"));
+    });
+    void net;
+    await outside(page);
+    await expect(headline(page)).toHaveText("The line works. Something near you blocks nearly everything", {
+      timeout: 15_000,
+    });
+    await expect(page.getByRole("status").first().getByText("likely")).toBeVisible();
+    await expect(panel(page)).toContainText("Sooner than any server could");
+    await expect(panel(page)).toContainText("This network only lets some places through");
+    await expect(page.getByText("down since")).toHaveCount(0);
+  });
+
+  test(`a filter for name servers is named, and the line isn't called clear, ${slower}x slower`, async ({
+    page,
+    net,
+  }) => {
+    await slowDown(page);
+    await net.blocked(NAME_SERVERS);
+    await page.goto("/");
+    await expect(headline(page)).toHaveText("The line works. Something near you blocks Cloudflare and Google", {
+      timeout: 15_000,
+    });
+  });
+}
 
 test("a device that lives in the past is told the date", async ({ page, net }) => {
   net.gone = true;
