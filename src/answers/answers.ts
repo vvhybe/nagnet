@@ -9,7 +9,7 @@ import { SERVICES } from "../status/sources";
  */
 
 /** The panels that can be moved up. */
-export type Part = "speed" | "uses" | "play" | "status" | "road" | "security" | "connection";
+export type Part = "speed" | "uses" | "play" | "watch" | "status" | "road" | "security" | "connection";
 export type Section = { title: string; text?: string; list?: string[]; steps?: string[] };
 export type Answer = {
   slug: string;
@@ -33,9 +33,9 @@ export const FRONT: Pick<Answer, "ask" | "short" | "sections"> = {
       title: "What it measures",
       list: [
         "Speed: download and upload, against Cloudflare's network.",
-        "Delay: at rest, and again while the line is full. The second number is the one that ruins your calls.",
+        "Delay, also called ping or latency: at rest, and again while the line is full. The second number is the one that ruins your calls.",
         "The way to your games: how long it takes to reach the cities where game servers stand.",
-        "Long sessions: one question a second for as long as the page is open, so that a stutter at 21:40 has a witness.",
+        "Long sessions: left open, it is an internet monitor. One question a second, so that a stutter at 21:40 has a witness.",
       ],
     },
     {
@@ -150,7 +150,7 @@ export const ANSWERS: Answer[] = [
       "Leave this page open. It asks one tiny question a second, writes down every dropout with its time and length, and shows whether it was the wifi, the router or the provider.",
     short:
       "A speed test won't tell you: it looks for twenty seconds, and your line behaves while it is being watched. Leave this page open instead. It asks one tiny question a second and writes down each time nobody answers.",
-    first: "play",
+    first: "watch",
     sections: [
       {
         title: "What the pattern says",
@@ -177,6 +177,48 @@ export const ANSWERS: Answer[] = [
           "Near the router use its 5 GHz network, which is less crowded. Far away use 2.4 GHz, which reaches further.",
           "Update the router's software, and try another cable between it and the wall.",
         ],
+      },
+    ],
+  },
+  {
+    slug: "internet-monitor",
+    ask: "Internet connection monitor",
+    title: "Internet monitor: log every outage, with proof",
+    description:
+      "Monitor your internet connection in a browser tab: checked every second, each outage logged with its start, its length and where the line broke. Free, no account.",
+    short:
+      "Your provider says the line was fine last night. Now you have it in writing. Leave this page open: it checks your connection every second, judges every minute, and logs each outage with its start, its length and the place where the line broke.",
+    first: "watch",
+    sections: [
+      {
+        title: "What it writes down",
+        list: [
+          "Every second: whether the internet answered one tiny question, and after how many milliseconds.",
+          "Every minute: calm, shaky or rough. One lost answer makes a minute shaky, two make it rough, and so do four late ones.",
+          "Every outage of more than a few seconds: when it began, how long it lasted, and where the line broke, from this device to your provider and beyond. Shorter gaps count as lost answers.",
+          "Every speed test you run, in the same list: the fast morning next to the slow evening.",
+        ],
+      },
+      {
+        title: "How to leave it running",
+        steps: [
+          "Use a computer that stays awake. One that sleeps asks nothing, and a phone with its screen off is asleep.",
+          "Plug it into the router if you can. On wifi you are watching the wifi too, and your provider will blame that first.",
+          "Give the page a window of its own. It goes on watching behind other tabs, but some browsers shut down tabs that nobody has looked at for hours.",
+          "Come back after an evening, a night or a weekend, and read “On record”.",
+        ],
+      },
+      {
+        title: "How long it remembers",
+        text: "The last 200 outages and 60 speed tests stay in this browser when you close the page, and are sent to nobody. The minutes go back twelve hours, and end with the visit. An hour of watching takes about 3 MB, as much as one photo.",
+      },
+      {
+        title: "How to use it on your provider",
+        text: "“It's always dropping” gets you a script to follow. A date, a time and a length get you somebody who looks it up. Bring three outages, say that the computer was on a cable, and ask what their side saw at those minutes.",
+      },
+      {
+        title: "What it won't do",
+        text: "It watches your line, not your website: whether a site is up for the rest of the world is another question, with a page of its own here. And it sees nothing while it is closed. For a record of every day of the year, you need a small computer that never sleeps.",
       },
     ],
   },

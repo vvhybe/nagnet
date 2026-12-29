@@ -50,6 +50,24 @@ test("an answer brings its panel up, and leads to the next one without starting 
   expect(net.asked.length - before).toBeLessThan(10);
 });
 
+test("the internet monitor shows what it sees and all it wrote down, before anything else", async ({ page, net }) => {
+  void net;
+  await page.addInitScript(() => {
+    const out = (i: number) => ({ from: i * 1e6, to: i * 1e6 + 95_000, kind: "past-router", title: `Break ${i}` });
+    const outages = Array.from({ length: 12 }, (_, i) => out(i + 1));
+    localStorage.setItem("speed-test:history", JSON.stringify({ runs: [], outages }));
+  });
+  await page.goto("/internet-monitor");
+  const heads = await page.getByRole("heading", { level: 2 }).allInnerTexts();
+  expect(heads.filter((h) => /^(Long sessions|On record)$/.test(h))).toEqual(["Long sessions", "On record"]);
+  expect(heads.indexOf("On record")).toBeLessThan(heads.indexOf("Download"));
+  const rows = page.getByRole("table").getByRole("row").filter({ hasText: "Break" });
+  await expect(rows).toHaveCount(8);
+  await expect(rows.first()).toContainText("Break 12, for 1 min 35 s");
+  await page.getByRole("button", { name: "show all 12" }).click();
+  await expect(rows).toHaveCount(12);
+});
+
 test("an answer fits a small phone", async ({ page, net }) => {
   void net;
   await page.setViewportSize({ width: 320, height: 700 });
