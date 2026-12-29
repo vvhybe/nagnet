@@ -8,7 +8,8 @@ import { filesOf } from "../scripts/files.mjs";
 /*
  * A small internet, and the router in front of it, for home.ts. It runs in a network of its own that has the
  * addresses of the places the app asks, so the app runs exactly as built and still talks to nobody outside.
- * It takes orders on its input: "names off" and "names on".
+ * It takes orders on its input: "names off", when its name server falls silent, "gate on", when a login page answers in
+ * everybody's place, "door shut", when every question is turned away, and the opposites.
  */
 
 const [folder, cert] = process.argv.slice(2);
@@ -16,7 +17,14 @@ export const PAGE = { name: "speed.lab", ip: "203.0.113.10" };
 const ROUTER = "192.168.1.1";
 
 let namesOn = true;
-createInterface({ input: process.stdin }).on("line", (order) => (namesOn = order !== "names off"));
+createInterface({ input: process.stdin }).on("line", (order) => {
+  if (order.startsWith("names")) namesOn = order === "names on";
+  if (order.startsWith("gate")) outside.setSecureContext(papers(order === "gate on" ? "gate-" : ""));
+  if (order === "door shut") outside.close();
+  if (order === "door open") outside.listen(443, "0.0.0.0");
+  // whoever was let in before is not known any more
+  if (!order.startsWith("names")) outside.closeAllConnections();
+});
 
 // ---- the name server, on the router: everything exists, and only in the old protocol
 const ADDRESS: Record<string, string> = {
@@ -48,7 +56,11 @@ createHttp((_, res) => res.end("router")).listen(80, ROUTER);
 const page = filesOf(folder);
 const chunk = Buffer.alloc(1 << 16, 7);
 const open = { "access-control-allow-origin": "*", "timing-allow-origin": "*", "cache-control": "no-store" };
-createHttps({ key: readFileSync(`${cert}/key.pem`), cert: readFileSync(`${cert}/cert.pem`) }, (req, res) => {
+const papers = (whose: string) => ({
+  key: readFileSync(`${cert}/${whose}key.pem`),
+  cert: readFileSync(`${cert}/${whose}cert.pem`),
+});
+const outside = createHttps(papers(""), (req, res) => {
   if (req.headers.host === PAGE.name) return page(req, res);
   const url = new URL(req.url!, "https://here");
   if (url.pathname === "/__down") {
@@ -72,4 +84,5 @@ createHttps({ key: readFileSync(`${cert}/key.pem`), cert: readFileSync(`${cert}/
       .end("ip=203.0.113.7\nloc=MA\ncolo=CMN\nhttp=http/1.1\ntls=TLSv1.3\nwarp=off\ngateway=off\nkex=X25519\n");
   if (["/resolve", "/dns-query"].includes(url.pathname)) return void res.writeHead(200, open).end('{"Status":0}');
   res.writeHead(200).end();
-}).listen(443, "0.0.0.0", () => console.log("ready"));
+});
+outside.listen(443, "0.0.0.0", () => console.log("ready"));
