@@ -1,7 +1,7 @@
 {
   "rules": [
     {
-      "allowed": { "origins": ["https://wifi.vvhybe.app"], "methods": ["GET"] }
+      "allowed": { "origins": ["https://nagnet.vvhybe.app"], "methods": ["GET"] }
     }
   ]
 }

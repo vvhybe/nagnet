@@ -81,7 +81,7 @@ channel that never resends and never waits. The page calls *itself* through a re
 a second, and counts the numbers that never arrive.
 
 That takes a relay, and a relay costs its owner something. The one for this project is in [`desk/`](../desk/README.md),
-and **on speed.vvhybe.app it isn't running**, so there the page says "not measured". Everything else works without it.
+and **on nagnet.vvhybe.app it isn't running**, so there the page says "not measured". Everything else works without it.
 
 "Sent again", next to it, is a different witness: the share of packets that Cloudflare's server had to send twice, as its
 own system counted them. It needs a thousand packets before it says anything.

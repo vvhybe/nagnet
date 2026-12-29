@@ -1,7 +1,7 @@
 <div align="center">
 
 <p>
-<a href="https://speed.vvhybe.app">
+<a href="https://nagnet.vvhybe.app">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/pictures/banner-night.webp">
     <img src="docs/pictures/banner-day.webp" width="100%" alt="nagnet. Nag, nag. Who's there? Not your internet. Beside it, the app on a computer, following the line from this device to the internet, and on a phone that has lost its network.">
@@ -10,7 +10,7 @@
 </p>
 
 <p>
-  <a href="https://speed.vvhybe.app"><b>Open the app</b></a> ·
+  <a href="https://nagnet.vvhybe.app"><b>Open the app</b></a> ·
   <a href="#what-it-finds-out">What it finds out</a> ·
   <a href="#it-shows-its-work">How it knows</a> ·
   <a href="#quick-start">Quick start</a> ·
@@ -20,7 +20,7 @@
 
 <p>
   <a href="https://github.com/vvhybe/nagnet/actions/workflows/ci.yml"><img alt="Tests" src="https://img.shields.io/github/actions/workflow/status/vvhybe/nagnet/ci.yml?branch=main&style=flat-square&label=tests&labelColor=1b1b21&color=2ea05f"></a>
-  <a href="https://speed.vvhybe.app"><img alt="Whether the site is up" src="https://img.shields.io/website?url=https%3A%2F%2Fspeed.vvhybe.app&style=flat-square&label=speed.vvhybe.app&labelColor=1b1b21&up_color=2ea05f"></a>
+  <a href="https://nagnet.vvhybe.app"><img alt="Whether the site is up" src="https://img.shields.io/website?url=https%3A%2F%2Fnagnet.vvhybe.app&style=flat-square&label=nagnet.vvhybe.app&labelColor=1b1b21&up_color=2ea05f"></a>
   <a href="LICENSE"><img alt="Licence: AGPL-3.0" src="https://img.shields.io/github/license/vvhybe/nagnet?style=flat-square&label=licence&labelColor=1b1b21&color=4a7cff"></a>
   <a href="docs/inside.md#working-without-internet"><img alt="Works offline" src="https://img.shields.io/badge/works-offline-4a7cff?style=flat-square&labelColor=1b1b21"></a>
   <a href="#what-it-asks-and-when"><img alt="Trackers: none" src="https://img.shields.io/badge/trackers-none-4a7cff?style=flat-square&labelColor=1b1b21"></a>
@@ -37,7 +37,7 @@ nagging".
 
 <div align="center">
 <br>
-<a href="https://speed.vvhybe.app"><img src="docs/pictures/button.webp" width="196" alt="Test your line"></a>
+<a href="https://nagnet.vvhybe.app"><img src="docs/pictures/button.webp" width="196" alt="Test your line"></a>
 <br><br>
 
 <picture>
@@ -67,13 +67,13 @@ everything behind the router. The verdict took ten seconds, and that wait plays 
 <h3><img src="docs/pictures/icons/break.svg" width="36" align="absmiddle" alt="">&nbsp; Where the line breaks</h3>
 Your device, the wifi or cable, the router, the provider, the name lookup, or only some sites. Or nothing broke, and a
 login page, a blocker or a wrong clock is in the way.
-<br><br><a href="https://speed.vvhybe.app/wifi-connected-no-internet">Wifi connected, no internet?</a>
+<br><br><a href="https://nagnet.vvhybe.app/wifi-connected-no-internet">Wifi connected, no internet?</a>
 </td>
 <td width="50%" valign="top">
 <h3><img src="docs/pictures/icons/speed.svg" width="36" align="absmiddle" alt="">&nbsp; What happens when it's busy</h3>
 Download, upload and delay, and the delay again while the line is full. That second one is what ruins your evening, and
 it comes with the setting to change in your router.
-<br><br><a href="https://speed.vvhybe.app/bufferbloat-test">Bufferbloat test</a>
+<br><br><a href="https://nagnet.vvhybe.app/bufferbloat-test">Bufferbloat test</a>
 </td>
 </tr>
 <tr>
@@ -81,13 +81,13 @@ it comes with the setting to change in your router.
 <h3><img src="docs/pictures/icons/watch.svg" width="36" align="absmiddle" alt="">&nbsp; Whether it was the line, or you</h3>
 It nags your line once a second for as long as the page is open. When the line dies, the magnet on its tab turns red. Each
 outage is written down: when, how long, and where it broke. Your provider will ask.
-<br><br><a href="https://speed.vvhybe.app/internet-monitor">Internet monitor</a>
+<br><br><a href="https://nagnet.vvhybe.app/internet-monitor">Internet monitor</a>
 </td>
 <td valign="top">
 <h3><img src="docs/pictures/icons/uses.svg" width="36" align="absmiddle" alt="">&nbsp; What the line is good for</h3>
 Films, games and calls, each judged by its weakest point, which is named. Games by the way to the cities where they are
 hosted, calls by how a voice would sound.
-<br><br><a href="https://speed.vvhybe.app/ping-so-high">Why is my ping so high?</a>
+<br><br><a href="https://nagnet.vvhybe.app/ping-so-high">Why is my ping so high?</a>
 </td>
 </tr>
 <tr>
@@ -95,13 +95,13 @@ hosted, calls by how a voice would sound.
 <h3><img src="docs/pictures/icons/them.svg" width="36" align="absmiddle" alt="">&nbsp; Whether it's you, or them</h3>
 More than forty companies, from Cloudflare and AWS to Steam and Spotify. What each says of itself, beside whether it
 answers <i>you</i>. When a big one falls, a bar at the very top says so.
-<br><br><a href="https://speed.vvhybe.app/is-my-internet-down">Is my internet down?</a>
+<br><br><a href="https://nagnet.vvhybe.app/is-my-internet-down">Is my internet down?</a>
 </td>
 <td valign="top">
 <h3><img src="docs/pictures/icons/down.svg" width="36" align="absmiddle" alt="">&nbsp; Whether it's down for everyone</h3>
 Name a site. It is asked from your browser, from your provider's network if somebody there helps, and from three
 continents.
-<br><br><a href="https://speed.vvhybe.app/is-it-down">Is it down?</a>
+<br><br><a href="https://nagnet.vvhybe.app/is-it-down">Is it down?</a>
 </td>
 </tr>
 <tr>
@@ -109,14 +109,14 @@ continents.
 <h3><img src="docs/pictures/icons/fooled.svg" width="36" align="absmiddle" alt="">&nbsp; Whether your line can be fooled</h3>
 Whether your provider follows hijacked routes, whether your name server believes forged names, who runs it, and whether
 the names of the sites you open can be read on the way.
-<br><br><a href="https://speed.vvhybe.app/dns-leak-test">DNS leak test</a> ·
-<a href="https://speed.vvhybe.app/bgp-hijack-test">BGP hijack test</a>
+<br><br><a href="https://nagnet.vvhybe.app/dns-leak-test">DNS leak test</a> ·
+<a href="https://nagnet.vvhybe.app/bgp-hijack-test">BGP hijack test</a>
 </td>
 <td valign="top">
 <h3><img src="docs/pictures/icons/exposed.svg" width="36" align="absmiddle" alt="">&nbsp; How exposed you are</h3>
 Known holes in your browser and your router model, and which of them attackers are using right now. If you press the
 button for it, also what stands open at your address.
-<br><br><a href="https://speed.vvhybe.app/router-security-check">Router security check</a>
+<br><br><a href="https://nagnet.vvhybe.app/router-security-check">Router security check</a>
 </td>
 </tr>
 </table>
@@ -230,7 +230,7 @@ He goes for the line, the router and the provider, and never for who you are. Pr
 - **A dead line and a frozen router look the same** in a browser that lets no page knock on the router. Chrome lets it if
   you allow it, and there the two can be told apart. Elsewhere it names both, the likelier first.
 - **Lost packets** can only be counted with a relay, and somebody has to run one. [`desk/`](desk/README.md) has all it
-  takes, but speed.vvhybe.app doesn't, so there it says "not measured".
+  takes, but nagnet.vvhybe.app doesn't, so there it says "not measured".
 - **YouTube, Netflix, Spotify, Steam, TikTok, X and Telegram** publish no status that a page could read. You only learn
   whether they answer.
 - **It has never met a real iPhone.** All its tests run on Linux. If you have a Mac or a phone,
@@ -249,12 +249,12 @@ network, and everyone it talks to sees your address, as any site you open does.
 | when you investigate | Cloudflare's test servers, two STUN servers, Amazon's data centres, and two who know about name servers |
 | only when you ask for it | Globalping about a site, NVD about your router model, and Shodan's InternetDB and four blocklists about your address |
 
-[The privacy page](https://speed.vvhybe.app/privacy) names every one of them, with the reason. It is made from
+[The privacy page](https://nagnet.vvhybe.app/privacy) names every one of them, with the reason. It is made from
 [a list in the code](src/app.ts), so you can compare the two.
 
 ## Quick start
 
-To use it, [open it](https://speed.vvhybe.app). To have it on your own computer, you need the Node version in
+To use it, [open it](https://nagnet.vvhybe.app). To have it on your own computer, you need the Node version in
 [`.node-version`](.node-version), and pnpm:
 
 ```sh
@@ -416,7 +416,7 @@ which is under the MIT licence with the Commons Clause. [NOTICE](NOTICE) has the
 
 <div align="center">
 <br>
-<a href="https://speed.vvhybe.app"><img src="public/icon.svg" width="44" alt="nagnet"></a>
+<a href="https://nagnet.vvhybe.app"><img src="public/icon.svg" width="44" alt="nagnet"></a>
 <br><br>
 <sub>One of the <a href="https://vvhybe.com">vvhybe</a> apps. If it saved you a call to your provider, leave it a star.</sub>
 </div>
