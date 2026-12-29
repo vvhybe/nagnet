@@ -1,5 +1,6 @@
 import { execFileSync, spawn } from "node:child_process";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { createHash, X509Certificate } from "node:crypto";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createInterface } from "node:readline";
@@ -16,14 +17,17 @@ const DEVICE = "192.168.1.50";
 const ROUTER = "192.168.1.1";
 const PAGE = "https://speed.lab/";
 const PICTURES = "test-results/home";
-const OUTSIDE = ["1.1.1.1", "8.8.8.8", "203.0.113.10", "203.0.113.20"];
+/** Where this site itself stands. */
+const SITE = "203.0.113.10";
+const OUTSIDE = ["1.1.1.1", "8.8.8.8", SITE, "203.0.113.20"];
 
 type Home = {
   page: Page;
   /** Runs a command on the device's side, or on the router's. */
   device(command: string): void;
   router(command: string): void;
-  names(on: boolean): void;
+  /** Tells the far side to behave differently: see internet.ts. */
+  far(order: string): void;
 };
 type Trial = (home: Home) => Promise<void>;
 
@@ -33,25 +37,32 @@ function check(what: string, ok: boolean, seen: unknown) {
 }
 const headline = (page: Page) => page.getByRole("status").locator("p").first();
 
-/** Breaks the home while the page is open, opens the page again without internet, and mends it. */
+/**
+ * Breaks the home while the page is open, opens the page again without internet, and mends it. `ask`: the page's own
+ * connection stays open, so its watch has nothing to hear, and the visitor asks. `partly`: some of it still works, and
+ * nothing is said to be back afterwards.
+ */
+type Way = { ask?: boolean; partly?: boolean };
 const breaks =
-  (title: RegExp, harm: (h: Home) => void, mend: (h: Home) => void, ask = false): Trial =>
+  (title: RegExp, harm: (h: Home) => void, mend: (h: Home) => void, { ask, partly }: Way = {}): Trial =>
   async (h) => {
     const { page } = h;
     const log = page.getByRole("log");
     harm(h);
     const broken = Date.now();
     if (ask) {
-      // the page's own connection is still open, so the watch has nothing to hear: the visitor asks
       await page.locator("#order").fill("where");
       await page.keyboard.press("Enter");
     }
     await headline(page).filter({ hasText: title }).waitFor({ timeout: 45_000 });
-    console.log(`${NAME}: told after ${((Date.now() - broken) / 1000).toFixed(1)} s`);
+    console.log(
+      `${NAME}: told after ${((Date.now() - broken) / 1000).toFixed(1)} s: ${await headline(page).innerText()}`,
+    );
     await page.screenshot({ path: `${PICTURES}/${NAME}.png`, fullPage: true });
 
     await page.reload();
     await headline(page).filter({ hasText: title }).waitFor({ timeout: 45_000 });
+    console.log(`${NAME}: to a new page: ${await headline(page).innerText()}`);
     await page.setViewportSize({ width: 390, height: 844 });
     await page.screenshot({ path: `${PICTURES}/${NAME}-phone.png`, fullPage: true });
 
@@ -62,7 +73,7 @@ const breaks =
       await page.keyboard.press("Enter");
     }
     await headline(page).filter({ hasText: "The line is clear" }).waitFor({ timeout: 45_000 });
-    await log.getByText("The line is back after").waitFor();
+    if (!partly) await log.getByText("The line is back after").waitFor();
     console.log(`${NAME}: saw it come back after ${((Date.now() - mended) / 1000).toFixed(1)} s`);
   };
 
@@ -91,14 +102,13 @@ async function investigate({ page }: Home, during?: () => Promise<void>): Promis
   await page.getByRole("button", { name: "Investigate" }).click();
   await during?.();
   await page.getByRole("button", { name: "Investigate again" }).waitFor({ timeout: 60_000 });
-  const number = async (pane: string) =>
-    Number(
-      await page
-        .locator("section", { has: page.getByRole("heading", { name: pane, exact: true }) })
-        .locator("p span")
-        .first()
-        .innerText(),
-    );
+  // the digits roll, and are drawn where no text is found: this is what a screen reader hears
+  const number = (pane: string) =>
+    page
+      .locator("section", { has: page.getByRole("heading", { name: pane, exact: true }) })
+      .locator("number-flow-react")
+      .first()
+      .evaluate((e) => Number((e as unknown as { _internals: ElementInternals })._internals.ariaLabel));
   await page.screenshot({ path: `${PICTURES}/${NAME}.png`, fullPage: true });
   return {
     down: await number("Download"),
@@ -130,9 +140,57 @@ const TRIALS: Record<string, Trial> = {
   ),
   names: breaks(
     /Looking up names doesn't/,
-    (h) => h.names(false),
-    (h) => h.names(true),
-    true,
+    (h) => h.far("names off"),
+    (h) => h.far("names on"),
+    { ask: true },
+  ),
+  // the router knows that its line is down, and says so at once. Connections that were open don't hear of it, and wait
+  "provider-told": breaks(
+    /Your router answers\. The internet behind it doesn't|Something turns every question away/,
+    (h) => {
+      h.router("sh -c 'echo 1 > /proc/sys/net/ipv4/ip_forward; echo 0 > /proc/sys/net/ipv4/icmp_ratelimit'");
+      OUTSIDE.forEach((ip) => h.router(`ip addr del ${ip}/32 dev lo`));
+    },
+    (h) => OUTSIDE.forEach((ip) => h.router(`ip addr add ${ip}/32 dev lo`)),
+  ),
+  // hotel wifi: whatever is asked for, a login page answers, with papers that aren't the site's
+  gate: breaks(
+    /Something turns every question away/,
+    (h) => h.far("gate on"),
+    (h) => h.far("gate off"),
+  ),
+  door: breaks(
+    /Something turns every question away/,
+    (h) => h.far("door shut"),
+    (h) => h.far("door open"),
+  ),
+  // the computer is carried to another network, whose line is dead: the router at home has nothing to do with it
+  elsewhere: breaks(
+    /The break is at your router or beyond it/,
+    (h) => {
+      h.router("ip link set r0 down");
+      OUTSIDE.forEach((ip) => h.router(`ip addr del ${ip}/32 dev lo`));
+      h.router(`ip addr del ${ROUTER}/24 dev r0`);
+      h.router("ip addr add 10.9.8.1/24 dev r0");
+      h.device("ip addr flush dev c0");
+      h.device("sleep 3");
+      h.router("ip link set r0 up");
+      h.device("ip addr add 10.9.8.50/24 dev c0");
+      h.device("ip route add default via 10.9.8.1");
+    },
+    (h) => {
+      OUTSIDE.forEach((ip) => h.router(`ip addr add ${ip}/32 dev lo`));
+      h.router(`ip addr add ${ROUTER}/24 dev r0`);
+      h.device("ip addr flush dev c0");
+      addresses(h);
+    },
+  ),
+  // a network that lets this site through, and nothing else that is asked
+  few: breaks(
+    /Only a few places answer/,
+    (h) => OUTSIDE.filter((ip) => ip !== SITE).forEach((ip) => h.router(`ip addr del ${ip}/32 dev lo`)),
+    (h) => OUTSIDE.filter((ip) => ip !== SITE).forEach((ip) => h.router(`ip addr add ${ip}/32 dev lo`)),
+    { ask: true, partly: true },
   ),
 
   async speed(h) {
@@ -189,8 +247,10 @@ async function all(chosen: string[]) {
   mkdirSync(PICTURES, { recursive: true });
   const cert = mkdtempSync(join(tmpdir(), "speed-lab-"));
   const make = ["req", "-x509", "-newkey", "ec", "-pkeyopt", "ec_paramgen_curve:prime256v1", "-nodes", "-days", "2"];
-  const where = ["-keyout", `${cert}/key.pem`, "-out", `${cert}/cert.pem`, "-subj", "/CN=speed.lab"];
-  execFileSync("openssl", [...make, ...where], { stdio: "ignore" });
+  for (const whose of ["", "gate-"]) {
+    const where = ["-keyout", `${cert}/${whose}key.pem`, "-out", `${cert}/${whose}cert.pem`, "-subj", "/CN=speed.lab"];
+    execFileSync("openssl", [...make, ...where], { stdio: "ignore" });
+  }
 
   const failed: string[] = [];
   const next = async () => {
@@ -239,7 +299,13 @@ async function inside(name: string) {
   far.stdin.write("go\n");
   await ready;
 
-  const browser = await chromium.launch({ channel: "chromium", args: ["--ignore-certificate-errors"] });
+  // this internet's papers are believed, and nobody else's: a login page has to fail as it would outside
+  const key = new X509Certificate(readFileSync(`${process.argv[4]}/cert.pem`)).publicKey;
+  const print = createHash("sha256")
+    .update(key.export({ type: "spki", format: "der" }))
+    .digest("base64");
+  const args = [`--ignore-certificate-errors-spki-list=${print}`];
+  const browser = await chromium.launch({ channel: "chromium", args });
   const context = await browser.newContext({
     viewport: { width: 1440, height: 900 },
     permissions: ["local-network-access"],
@@ -249,7 +315,7 @@ async function inside(name: string) {
     page,
     device,
     router,
-    names: (on) => void far.stdin.write(`names ${on ? "on" : "off"}\n`),
+    far: (order) => void far.stdin.write(`${order}\n`),
   };
   let code = 0;
   try {
