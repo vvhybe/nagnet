@@ -11,6 +11,8 @@ export type Internet = {
    * once. lost: nobody even says no.
    */
   gone: boolean | "lost";
+  /** What everybody answers instead of what they were asked for. */
+  nonsense: string | null;
   /** What becomes of the next uploads: answered late, or never, as on a connection that died unnoticed. */
   ups: ("late" | "dead")[];
   /** Hosts that don't answer. */
@@ -65,6 +67,8 @@ const json = (route: Route, body: unknown) => route.fulfill({ headers: OPEN, jso
 
 async function answer(route: Route, net: Internet) {
   const url = new URL(route.request().url());
+  if (net.nonsense !== null && (url.hostname !== "localhost" || url.pathname.startsWith("/status/")))
+    return route.fulfill({ headers: OPEN, body: url.pathname === "/cdn-cgi/trace" ? "ip=203.0.113.7" : net.nonsense });
   // what our own server would fetch for the page is of the internet too
   if (url.hostname === "localhost" && url.pathname === "/status/radar" && !net.gone)
     return json(route, [
@@ -180,7 +184,7 @@ export const test = base.extend<{ net: Internet; home: Page }>({
             : real(what, how);
       }, hosts);
     const net: Internet = {
-      ...{ gone: false, ups: [], silent: new Set(), late: new Set(), blocked, dark: 0 },
+      ...{ gone: false, nonsense: null, ups: [], silent: new Set(), late: new Set(), blocked, dark: 0 },
       ...{ says: new Map(), holes: [], careless: false, moved: false, down: new Set(), listed: new Set(), asked: [] },
     };
     // the far end of the name lookup says who came to ask for the page's own name

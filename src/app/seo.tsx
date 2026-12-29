@@ -21,17 +21,20 @@ export function Facts({ of }: { of: Record<string, unknown> }) {
   const text = JSON.stringify({ "@context": "https://schema.org", ...of }).replaceAll("<", "\\u003c");
   return <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: text }} />;
 }
+/** What it was called before, and what people look for. */
+const ALSO = `${SITE.by} speed test`;
 export const THE_SITE = {
   "@type": "WebSite",
   name: SITE.name,
   // what Google may call the site instead, if it doesn't take the name
-  alternateName: [`${SITE.by} ${SITE.short}`, new URL(SITE.url).host],
+  alternateName: [ALSO, new URL(SITE.url).host],
   url: at("/"),
   description: SITE.description,
 };
 export const THE_APP = {
   "@type": "WebApplication",
   name: SITE.name,
+  alternateName: ALSO,
   url: at("/"),
   description: SITE.description,
   image: at("/card.png"),

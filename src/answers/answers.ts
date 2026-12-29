@@ -30,7 +30,7 @@ export type Answer = {
 export const FRONT: Pick<Answer, "ask" | "short" | "sections"> = {
   ask: SITE.title,
   short:
-    "Other tests give you a number. This one follows your line from this device to the internet, measures it, and tells you who to blame.",
+    "Other tests give you a number. Nagnet follows your line from this device to the internet, measures it, and nags until you know who to blame.",
   sections: [
     {
       title: "What it measures",
@@ -58,6 +58,10 @@ export const FRONT: Pick<Answer, "ask" | "short" | "sections"> = {
     {
       title: "No internet? Open it anyway",
       text: "After one visit the page is kept in your browser and opens without a connection. Other tests give up when you are offline. That is when this one gets interested.",
+    },
+    {
+      title: "Why Nagnet?",
+      text: "Because it nags. As long as this page is open it knocks on your line once a second, and when nobody answers you hear about it, more so the longer it takes. “Stop nagging” keeps it to the facts.",
     },
     {
       title: "What it costs",

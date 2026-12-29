@@ -10,10 +10,10 @@ import { askUdp } from "./clues/udp";
 import { callWorld } from "./clues/world";
 import { EMPTY, type Case, type Handshake, type Point } from "./detective/case";
 import { deduce, type Finding } from "./detective/deduce";
-import { locate, NOTHING_KNOWN, type Afar, type Location } from "./detective/locate";
+import { locate, NOTHING_KNOWN, type Afar, type Break, type Location } from "./detective/locate";
 import { HERE } from "./detective/tree";
 import { numbers, quality } from "./detective/quality";
-import { sneer } from "./detective/tongue";
+import { nagOf, sneer, type Memory } from "./detective/tongue";
 import { askLookups } from "./road/lookups";
 import { askRoutes } from "./road/routes";
 import { askWorld, type Mine, type Place } from "./road/world";
@@ -459,12 +459,40 @@ function hear(n: SpeedNote) {
 
 // ---- the detective's own words
 
-/** What he has to say about it, unless he was asked to be nice. */
-export function remark({ kind, case: c, where, minutes, history, outage, watchingSince }: Session): string | null {
-  // the same case keeps the same words
-  const seed = Math.floor((outage?.from ?? (c.speed ? history.runs.at(-1)?.at : null) ?? watchingSince ?? 0) / 1000);
-  return kind ? null : sneer(c, where, quality(c, steadiness(minutes)), seed);
+const JUST_BACK_MS = 10 * 60_000;
+const WEEK_MS = 7 * 24 * 60 * 60_000;
+/** Breaks that aren't the line's own doing: no wifi, no signal, a wrong clock, a login page. */
+const NOT_THE_LINE: Break[] = ["no-link", "mobile", "clock", "turned-away"];
+
+/** What he remembers of this line. All of it is on the page too, in the record. */
+function memory({ case: c, history: { runs, outages }, outage, watchingSince }: Session, now: number): Memory {
+  const last = outages.at(-1);
+  const back = !!last?.to && now - last.to < JUST_BACK_MS && !(c.speed && (runs.at(-1)?.at ?? 0) > last.to);
+  return {
+    down: outage ? Math.max(0, now - outage.from) : null,
+    gone: back ? lasted(last.to! - last.from) : null,
+    waited: watchingSince === null ? 0 : now - watchingSince,
+    died: outages.filter((o) => now - o.from < WEEK_MS && !NOT_THE_LINE.includes(o.kind)).length,
+  };
 }
+
+/** What he has to say about it, unless he was told to stop nagging. */
+export function remark(s: Session, seed = seedOf(s)): string | null {
+  return s.kind ? null : sneer(s.case, s.where, quality(s.case, steadiness(s.minutes)), seed, memory(s, Date.now()));
+}
+/** The same case keeps the same words. */
+const seedOf = ({ case: c, history, outage, watchingSince }: Session) =>
+  Math.floor((outage?.from ?? (c.speed ? history.runs.at(-1)?.at : null) ?? watchingSince ?? 0) / 1000);
+
+/** The step he has reached with this outage: each is said aloud once. */
+let nagged = -1;
+function nag() {
+  const { outage, kind } = state;
+  const step = outage ? nagOf(Math.max(0, Date.now() - outage.from)) : -1;
+  if (step > nagged && !kind) say(remark(state)!, "warn");
+  nagged = step;
+}
+
 const KIND = "speed-test:kind";
 export function setKind(kind: boolean) {
   set({ kind });
@@ -636,6 +664,7 @@ function watch() {
     beats!.forget(BEATS_SHOWN);
     set({ beats: beats!.shots() });
     keepMinute();
+    nag();
     // the test fills the line on purpose
     if (state.step) return;
     const since = silent();

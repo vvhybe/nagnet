@@ -1,7 +1,7 @@
 # If you find a hole
 
 Please don't describe it in an issue. Use
-[Report a vulnerability](https://github.com/vvhybe/speed-test/security/advisories/new) in this repository's Security tab:
+[Report a vulnerability](https://github.com/vvhybe/nagnet/security/advisories/new) in this repository's Security tab:
 only the maintainer sees it until it is fixed. If it checks out, you are named in the fix, unless you'd rather not be.
 
 If GitHub doesn't offer you that form, open an issue that says you found a hole and nothing about what it is. You'll be

@@ -8,8 +8,8 @@ the cellar works the same way. This page is what you need to know before you put
 You need the Node version in [`.node-version`](../.node-version), and pnpm.
 
 ```sh
-git clone https://github.com/vvhybe/speed-test.git
-cd speed-test
+git clone https://github.com/vvhybe/nagnet.git
+cd nagnet
 pnpm install
 pnpm build
 pnpm preview    # http://localhost:4180
@@ -65,8 +65,9 @@ the vvhybe mark aren't part of it, so a copy for others needs its own. Go throug
 | --- | --- |
 | Name, address, description | [`src/site.ts`](../src/site.ts), and nowhere else |
 | **The link to your source** | `repo` in the same file. The header shows it, and that is how you keep the licence's promise |
-| Icon | `public/icon.svg`, `icon-192.png`, `icon-512.png` |
-| Picture for shared links | `pnpm card` draws it from `src/site.ts` |
+| Icon | [`src/mark.ts`](../src/mark.ts), a few paths. `pnpm card` draws every icon in `public/` from it |
+| Picture for shared links | the same `pnpm card`, with the words from `src/site.ts` |
+| His manners | [`src/detective/tongue.ts`](../src/detective/tongue.ts). He says "nag" a lot, which makes less sense under another name |
 | Header and footer | [`src/frame/`](../src/frame) says vvhybe. Make your own, or take it out |
 | The key for search engines | the file in `public/` that is named after its content. It is this site's, so delete it or make one |
 | Whom the page asks | the list in [`src/app.ts`](../src/app.ts). The privacy page is written from it, so if you change who is asked, change it too |

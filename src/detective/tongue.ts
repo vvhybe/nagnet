@@ -11,8 +11,11 @@ import { numbers, type Quality, type Score, type Use } from "./quality";
 const mb = (v: number) => `${v < 10 ? v.toFixed(1) : Math.round(v)}`;
 const r = Math.round;
 
+const MIN = 60_000;
+
 /** At rest: the line answers, and nobody has measured it yet. */
 const IDLE = [
+  "Nag, nag. Who's there? Your internet. This time.",
   "The line has a pulse. So does a coma patient. Run the test.",
   "It works. That is the lowest compliment I know.",
   "No break anywhere. How dull. Press the button and give me something to despise.",
@@ -20,6 +23,23 @@ const IDLE = [
   "Connected isn't the same as good. Ask any marriage. Now run the test.",
   "I can already smell a cheap router. Let me prove it.",
 ];
+
+/** He knocks first, and says who came to the door. */
+const KNOCK: Record<Exclude<Break, "none">, string> = {
+  "no-link": "Nag, nag. Who's there? Nobody. You're not connected to anything.",
+  "no-address": "Nag, nag. Who's there? Your router. It won't tell you your address, and it won't say why.",
+  "past-router": "Nag, nag. Who's there? Just your router. Your provider couldn't make it.",
+  "router-silent": "Nag, nag. Who's there? Not your router. It used to get the door.",
+  "router-or-past": "Nag, nag. Who's there? Not your internet. Let me ask the router whose fault that is.",
+  mobile: "Nag, nag. Who's there? Not the mast. Walk ten steps and knock again.",
+  "provider-dark": "Nag, nag. Who's there? Nobody. Your whole provider has left the building.",
+  "turned-away": "Nag, nag. Who's there? Somebody with a list, and you're not on it.",
+  clock: "Nag, nag. Who's there? Depends. What year does your computer think it is?",
+  blocked: "Nag, nag. Who's there? The bouncer you hired. He doesn't know you either.",
+  few: "Nag, nag. Who's there? Only the ones this network approves of.",
+  names: "Nag, nag. Who's there? No idea, and your name server doesn't know either.",
+  "some-sites": "Nag, nag. Who's there? Some of them. The rest pretend they're out.",
+};
 
 const BROKEN: Record<Exclude<Break, "none">, string[]> = {
   "no-link": [
@@ -86,6 +106,85 @@ const BROKEN: Record<Exclude<Break, "none">, string[]> = {
     "Half the internet answers. The other half is blocked, broken, or has met you before.",
     "Some places answer and some don't. Somebody between you and them is a coward. Let's find out who.",
   ],
+};
+
+/**
+ * An outage that lasts gets him going. He knocks, then he says what he thinks of whoever did it, and then he nags. He
+ * never says how long it has been to the second: the page does, and a joke that is wrong isn't one.
+ */
+const NAGS: { after: number; lines: string[] | null }[] = [
+  { after: 0, lines: null },
+  { after: MIN, lines: null },
+  {
+    after: 5 * MIN,
+    lines: [
+      "Nag, nag. Over five minutes. Step one is still down there. It won't do itself.",
+      "Over five minutes. There's a list below. Reading it was the easy part.",
+    ],
+  },
+  {
+    after: 15 * MIN,
+    lines: [
+      "Nag, nag. Over a quarter of an hour. I wrote down when it began, for when somebody denies it.",
+      "Over fifteen minutes. This is what people did in the evenings once. Horrible, isn't it?",
+    ],
+  },
+  {
+    after: 30 * MIN,
+    lines: [
+      "Nag, nag. Over half an hour. I'm still knocking. One of us has to have standards.",
+      "Over half an hour. Have you tried the list, or only the sighing?",
+    ],
+  },
+  {
+    after: 60 * MIN,
+    lines: [
+      "Nag, nag. Over an hour. This isn't an outage anymore, it's a lifestyle.",
+      "Over an hour. The patient won't get up by itself. Do something, or call somebody who will.",
+    ],
+  },
+  {
+    after: 180 * MIN,
+    lines: ["Nag, nag. Over three hours. I'd say I'm disappointed, but that takes expectations."],
+  },
+];
+/** How far he has got with an outage that has lasted this long. With each step he has something new to say. */
+export const nagOf = (down: number) => NAGS.findLastIndex((n) => down >= n.after);
+
+/** The line is back, and he hasn't forgotten. */
+const BACK = [
+  (gone: string) => `Look who's back. Gone for ${gone}, and not one word of apology.`,
+  (gone: string) => `Nag, nag. Who's there? Your internet. It was out for ${gone} and won't say with whom.`,
+  (gone: string) => `It lives. ${gone} dead, and that stays on the record. I don't forgive, I archive.`,
+];
+/** The page is open, and still nobody has pressed the button. */
+const WAITED = [
+  {
+    after: 60 * MIN,
+    line: "Nag, nag. Over an hour of staring, and no test. I'm a detective, not an aquarium.",
+  },
+  {
+    after: 10 * MIN,
+    line: "Nag, nag. Over ten minutes, and you still haven't run the test. Did you come for the lighting?",
+  },
+];
+/** A line with a past. */
+const HABIT = [
+  (n: number) => `I've caught this line dead ${n} times in seven days. Once is bad luck. This is a habit.`,
+  (n: number) => `It works, says the line that died ${n} times in seven days. I kept the dates. Show them to somebody.`,
+];
+const HABIT_FROM = 3;
+
+/** What he knows besides the case itself. */
+export type Memory = {
+  /** How long the line has been down, in ms. Null: it isn't. */
+  down?: number | null;
+  /** How long it was gone, in words, when it has only just come back. */
+  gone?: string | null;
+  /** How long the page has been open without a test, in ms. */
+  waited?: number;
+  /** How often the line died in the last seven days. */
+  died?: number;
 };
 
 /** After a test: the first that fits, so the worst sin comes first. */
@@ -193,10 +292,25 @@ const SINS: { when: (f: Facts) => boolean; lines: ((f: Facts) => string)[] }[] =
 const pick = <T>(all: T[], seed: number): T => all[Math.abs(Math.trunc(seed)) % all.length];
 
 /** One line on how things stand. The same seed gives the same line, so he doesn't change his mind while you read. */
-export function sneer(c: Case, where: Location | null, uses: Quality[] | null, seed: number): string | null {
+export function sneer(
+  c: Case,
+  where: Location | null,
+  uses: Quality[] | null,
+  seed: number,
+  { down = null, gone = null, waited = 0, died = 0 }: Memory = {},
+): string | null {
   if (!where) return null;
-  if (where.kind !== "none") return pick(BROKEN[where.kind], seed);
-  if (!c.speed || !uses) return pick(IDLE, seed);
+  const { kind } = where;
+  if (kind !== "none") {
+    if (down === null) return pick([KNOCK[kind], ...BROKEN[kind]], seed);
+    const step = nagOf(down);
+    return step <= 0 ? KNOCK[kind] : pick(NAGS[step].lines ?? BROKEN[kind], seed);
+  }
+  if (gone) return pick(BACK, seed)(gone);
+  if (!c.speed || !uses)
+    return (
+      WAITED.find((w) => waited >= w.after)?.line ?? (died >= HABIT_FROM ? pick(HABIT, seed)(died) : pick(IDLE, seed))
+    );
   const f: Facts = { ...numbers(c), c, worst: Math.min(...uses.map((u) => u.score)) as Score };
   return pick(SINS.find((s) => s.when(f))!.lines, seed)(f);
 }

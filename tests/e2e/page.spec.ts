@@ -325,14 +325,58 @@ test("looks up a router, and asks a stranger about you only when told to", async
   expect(net.asked).toContain("internetdb.shodan.io");
 });
 
-test("the detective is rude until he is asked to be nice, and remembers it", async ({ home }) => {
+for (const nonsense of ["{}", "[]", "null", "<!doctype html><title>Log in</title>"])
+  test(`the page stands when everybody answers ${nonsense.slice(0, 15)}`, async ({ page, net }) => {
+    const broken: Error[] = [];
+    page.on("pageerror", (e) => broken.push(e));
+    net.nonsense = nonsense;
+    await page.goto("/");
+    await expect(page.getByRole("log")).toContainText("Cloudflare, by number", { timeout: 15_000 });
+    await expect(headline(page)).not.toHaveText(/Following the line|No connection/, { timeout: 15_000 });
+    await page.waitForTimeout(5000); // the slow questions come back too
+    await expect(headline(page)).toBeVisible();
+    expect(broken).toEqual([]);
+    await expect(page.getByRole("complementary", { name: "Alerts" })).toHaveAttribute("data-alarm", "warning");
+  });
+
+test("a dead line turns the icon red, on the page and in a tab out of sight, and is nagged about", async ({
+  home,
+  net,
+}) => {
+  const icon = home.getByRole("banner").locator("img");
+  const tab = home.locator('link[rel="icon"]');
+  await expect(icon).toHaveAttribute("src", "/icon.svg");
+  await home.waitForTimeout(3000); // some answers first: silence is only news after them
+  net.gone = true;
+  await expect(icon).toHaveAttribute("src", /^data:image\/svg.+ff4b3e/, { timeout: 20_000 });
+  // it is drawn, although nothing can be fetched
+  expect(await icon.evaluate((i: HTMLImageElement) => i.decode().then(() => i.naturalWidth))).toBeGreaterThan(0);
+  await expect(home.getByRole("status").first()).toContainText("Nag, nag. Who's there?");
+  await expect(home.getByRole("log")).toContainText("Nag, nag. Who's there?");
+  await expect(tab).toHaveAttribute("href", "/icon.svg");
+  await home.evaluate(() => {
+    Object.defineProperty(document, "hidden", { value: true, configurable: true });
+    document.dispatchEvent(new Event("visibilitychange"));
+  });
+  await expect(home).toHaveTitle("Nag, nag. Your line broke");
+  await expect(tab).toHaveAttribute("href", /^data:image/);
+  net.gone = false;
+  await expect(icon).toHaveAttribute("src", "/icon.svg", { timeout: 20_000 });
+  await expect(tab).toHaveAttribute("href", "/icon.svg");
+  await expect(home).toHaveTitle(`${SITE.title} | ${SITE.by}`);
+  await expect(home.getByRole("status").first()).toContainText(/Gone for|It was out for|dead, and that stays/);
+});
+
+test("the detective nags until he is told to stop, and remembers it", async ({ home }) => {
   const status = home.getByRole("status").first();
-  const polite = home.getByRole("button", { name: "tell me what you really think" });
+  const polite = home.getByRole("button", { name: "nag me" });
   const said = async () => (await status.locator("p").allInnerTexts()).join("\n");
   const rude = await said();
-  await home.getByRole("button", { name: "be nice" }).click();
+  await home.getByRole("button", { name: "stop nagging" }).click();
   await expect(polite).toBeVisible();
   expect((await said()).length).toBeLessThan(rude.length);
+  await order(home, "nag");
+  await expect(home.getByRole("log")).toContainText("You told me to stop nagging");
   await home.reload();
   await expect(polite).toBeVisible();
 });

@@ -162,6 +162,16 @@
   }
 }
 
+/* one answer of the watch, on the mark's tips */
+.tick {
+  animation: tick 500ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+@keyframes tick {
+  from {
+    opacity: 0.25;
+  }
+}
+
 /* a number whose digits roll (src/ui/Num.tsx) */
 .num {
   --number-flow-mask-height: 0.18em;
@@ -326,6 +336,7 @@
   }
   .live,
   .beacon,
+  .tick,
   .lock-on {
     animation: none;
   }
