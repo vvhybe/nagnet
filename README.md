@@ -14,8 +14,9 @@ It is also rude. He has read your numbers. There is a "be nice" button.
 - **What a line is good for.** Streaming, gaming and calls, each held back by its weakest point, which is named. Calls
   are judged by UDP, the kind of NAT and how a voice would sound (the E-model of ITU-T G.107); games by the ping to the
   cities where they are hosted, jitter, UDP and freezes.
-- **Long sessions.** One question a second for as long as the page is open, minute by minute, so that after a lost
-  match you know whether it was the line.
+- **Internet monitor.** One question a second for as long as the page is open, also in a tab nobody is looking at. It
+  judges every minute, and logs each outage with its start, its length and where the line broke, so that after a lost
+  match, or for a call to your provider, you know whether it was the line.
 - **Is it you, or is it them?** Some forty companies by what they are for: internet providers, data centres, AI, work,
   play. Each is one row, however many apps and status pages it has: whether it answers from where you are, beside what
   it says of itself. What fails on the spot was blocked in your own browser or network, and accuses nobody.

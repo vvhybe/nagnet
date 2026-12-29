@@ -10,9 +10,15 @@ const SILENT_SHOTS = 3;
 const GIVEN_MS = 1000; // a question this young may still be answered
 const ASLEEP_MS = 5000; // questions stop when the device sleeps, and that is no silence of the line
 
+/** Those that were answered, or have had their time. */
+const dueBy = (shots: Shot[], now: number) => shots.filter((s) => s.back !== null || now - s.sent > GIVEN_MS);
+
+/** Whether the last question that had its time was answered. */
+export const answering = (shots: Shot[], now: number) => (dueBy(shots, now).at(-1)?.back ?? null) !== null;
+
 /** Since when nothing has been answered, or null while things are fine. */
 export function silentSince(shots: Shot[], now: number): number | null {
-  const due = shots.filter((s) => s.back !== null || now - s.sent > GIVEN_MS);
+  const due = dueBy(shots, now);
   let i = due.length;
   while (i > 0 && due[i - 1].back === null) i--;
   const silent = due.slice(i);

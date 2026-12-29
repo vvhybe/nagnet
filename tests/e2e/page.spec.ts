@@ -60,6 +60,19 @@ test("a line that dies without the browser noticing is noticed by the watch", as
   await expect(home.getByRole("log")).toContainText("The line is back after", { timeout: 20_000 });
 });
 
+test("the watch goes on in a tab that nobody is looking at", async ({ page, net }) => {
+  // there a browser calls the page's own timers once a minute; here they are never called at all
+  await page.addInitScript(() => (window.setInterval = (() => 0) as unknown as typeof window.setInterval));
+  await page.goto("/internet-monitor");
+  await expect(headline(page)).toHaveText("The line is clear, end to end", { timeout: 15_000 });
+  await page.waitForTimeout(3000);
+  net.gone = true;
+  await expect(page.getByRole("log")).toContainText("The line went silent", { timeout: 20_000 });
+  net.gone = false;
+  await expect(page.getByRole("log")).toContainText("The line is back after", { timeout: 20_000 });
+  await expect(page.getByRole("table").getByText("Outage")).toHaveCount(1);
+});
+
 test("a line that dies in the middle of a test is found dead, and nobody is called well over it", async ({
   home,
   net,
@@ -261,7 +274,7 @@ test("trouble on the backbone is shouted from the top until someone has seen it"
   await expect(alarm).toContainText("Critical: Akamai. Major outage", { timeout: 20_000 });
   await expect(alarm).toHaveAttribute("data-alarm", "critical");
   // the tab only takes the alarm's name while nobody looks at it: a search engine would keep that name
-  await expect(page).toHaveTitle(/^Internet speed test/);
+  await expect(page).toHaveTitle(`${SITE.title} | ${SITE.by}`);
   const look = (hidden: boolean) =>
     page.evaluate((hidden) => {
       Object.defineProperty(document, "hidden", { value: hidden, configurable: true });
@@ -270,7 +283,7 @@ test("trouble on the backbone is shouted from the top until someone has seen it"
   await look(true);
   await expect(page).toHaveTitle("Critical: Akamai");
   await look(false);
-  await expect(page).toHaveTitle(/^Internet speed test/);
+  await expect(page).toHaveTitle(`${SITE.title} | ${SITE.by}`);
   expect((await alarm.boundingBox())!.y).toBe(0);
 
   await alarm.getByRole("button", { expanded: false }).click();
