@@ -130,7 +130,12 @@ has a page in `src/answers/answers.ts`: its own address, title and text, and the
 Everything is in the HTML before any script runs. The sitemap, the links between pages and the tests follow the list.
 
 To add a page, add an entry. Two rules: the app must really be able to find the answer, and the text must be of use to
-someone who never presses a button. Pages that only differ in a word or two are what search engines punish.
+someone who never presses a button. Pages that only differ in a word or two are what search engines punish. What people
+type is what a search box suggests; "packet loss test" is among it, and has no page, because this one can't count it.
+In a text, `[words](/slug)` leads to another page: link where a reader would want to go next.
+
+Once a new page is live, `pnpm announce` tells Bing and the others of indexnow.org. Google reads the sitemap, which has
+to be handed in once at Search Console.
 
 `pnpm card` draws the picture that shared links show, from `src/site.ts`. The address in there goes into every
 canonical link and the sitemap, so it must be the one people visit.
