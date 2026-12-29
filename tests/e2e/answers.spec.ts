@@ -66,6 +66,9 @@ test("the internet monitor shows what it sees and all it wrote down, before anyt
   await expect(rows.first()).toContainText("Break 12, for 1 min 35 s");
   await page.getByRole("button", { name: "show all 12" }).click();
   await expect(rows).toHaveCount(12);
+
+  await page.getByRole("article").getByRole("link", { name: "a site is down for everyone" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Is it down, or is it me?" })).toBeVisible();
 });
 
 test("an answer fits a small phone", async ({ page, net }) => {

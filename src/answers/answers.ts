@@ -8,6 +8,9 @@ import { SERVICES } from "../status/sources";
  * without the relay (desk/) the page can't measure it.
  */
 
+/** In a text, `[words](/slug)` leads to another page. */
+export const LINK = /\[([^\]]+)\]\((\/[a-z-]+)\)/;
+
 /** The panels that can be moved up. */
 export type Part = "speed" | "uses" | "play" | "watch" | "status" | "road" | "security" | "connection";
 export type Section = { title: string; text?: string; list?: string[]; steps?: string[] };
@@ -33,15 +36,15 @@ export const FRONT: Pick<Answer, "ask" | "short" | "sections"> = {
       title: "What it measures",
       list: [
         "Speed: download and upload, against Cloudflare's network.",
-        "Delay, also called ping or latency: at rest, and again while the line is full. The second number is the one that ruins your calls.",
-        "The way to your games: how long it takes to reach the cities where game servers stand.",
-        "Long sessions: left open, it is an internet monitor. One question a second, so that a stutter at 21:40 has a witness.",
+        "Delay, also called ping or latency: at rest, and again while the line is full. The second number is the one that [ruins your calls](/bufferbloat-test).",
+        "The way to your games: [your ping](/ping-so-high) to the cities where game servers stand.",
+        "Long sessions: left open, it is an [internet monitor](/internet-monitor) and a [stability test](/internet-stability-test). One question a second, so that a stutter at 21:40 has a witness.",
       ],
     },
     {
       title: "What it works out",
       list: [
-        "Where the line breaks: this device, the wifi, the router, the provider or the name lookup.",
+        "Where the line breaks: this device, [the wifi](/wifi-speed-test), the router, [the provider](/is-my-internet-down) or the name lookup.",
         `You or them: ${SERVICES.length} services are asked from where you are, and compared with what their companies admit to. Any other site is asked from around the world.`,
         "Whether you can be fooled: does your provider follow hijacked routes, and does your name server believe forged names?",
         "What your line is good for: streaming, games and video calls, each graded on what it really needs.",
@@ -78,7 +81,7 @@ export const ANSWERS: Answer[] = [
         title: "Which of the four is it?",
         list: [
           "Fast beside the router and slow in the bedroom: the wifi. Your provider has nothing to do with it, however good it feels to blame them.",
-          "Fine until somebody uploads photos: the line chokes when it is full. The test times it at rest and again while full, and 60 ms more is already enough to spoil a call.",
+          "Fine until somebody uploads photos: the line chokes when it is full. The test times it at rest and again while full, and 60 ms more is already enough to spoil a call. That is [bufferbloat](/bufferbloat-test).",
           "Slow at the same hours every evening: your provider is crowded. Test at noon and at nine. The results stay in this browser, side by side.",
           "Slow all day, on a cable too: compare the number with what you pay for. Far below it is a complaint. Close to it is your plan.",
         ],
@@ -86,7 +89,7 @@ export const ANSWERS: Answer[] = [
       {
         title: "What to do, in this order",
         steps: [
-          "Test beside the router, or on a cable. That one step separates the wifi from everything else.",
+          "Test beside the router, or on a cable. That one step [separates the wifi](/wifi-speed-test) from everything else.",
           "Pause downloads, cloud backups and the television, and test again.",
           "Unplug the router for 30 seconds, wait three minutes, and test a third time.",
           "Still slow? Press “copy report” and send it to your provider. It is harder to argue with than “it's slow”.",
@@ -98,7 +101,53 @@ export const ANSWERS: Answer[] = [
       },
       {
         title: "Only one site is slow?",
-        text: "Then it isn't your line. Look under “Is it you, or is it them?”: it shows which services answer from where you are, and what their companies admit to.",
+        text: "Then it isn't your line: [see whether the site is down](/is-it-down). “Is it you, or is it them?” shows which services answer from where you are, and what their companies admit to.",
+      },
+    ],
+  },
+  {
+    slug: "wifi-speed-test",
+    ask: "WiFi speed test",
+    title: "WiFi speed test: is it the wifi or the line?",
+    description:
+      "Test your wifi speed in two places and see what is slow: the wifi, the router or your provider. Download, upload, ping and jitter, kept side by side. Free, no app.",
+    short:
+      "One speed test measures the whole way and can't say which half of it is slow. Two can: one beside the router, one where you sit. The difference is your wifi.",
+    first: "speed",
+    sections: [
+      {
+        title: "How to test your wifi",
+        steps: [
+          "Take the phone or laptop you complain about, stand two metres from the router, and press “investigate”.",
+          "Walk to where it is slow, and do it again with the same device.",
+          "Compare the two under “On record”, further down. They stay in this browser.",
+          "To be certain, test once on a cable. That is your line with no wifi in it at all.",
+        ],
+      },
+      {
+        title: "What the difference tells you",
+        list: [
+          "Nearly the same in both places: your wifi is fine. The line itself is the limit.",
+          "Half of it gone, two rooms on: walls and distance. That can be cured, see below.",
+          "Slow beside the router too, but fast on the cable: an old router, or a channel shared with half the building.",
+          "Slow even on the cable: leave the wifi alone, and find out [why your internet is slow](/internet-so-slow).",
+        ],
+      },
+      {
+        title: "2.4, 5 or 6 GHz?",
+        text: "2.4 GHz goes far and through walls, and is slow and crowded. 5 GHz is fast, and gives up after a wall or two. 6 GHz is faster still, and would like to see you. A web page isn't told which one you are on: look in the wifi settings of your device.",
+      },
+      {
+        title: "How to make it faster",
+        steps: [
+          "Put the router in the open, high up, in the middle of the home. Behind the television is the worst place there is, and the most popular.",
+          "Give everything that never moves a cable: the television, the console, the desk computer. The rest then has the air to itself.",
+          "Too many walls? A second access point, joined by a cable. A cheap repeater listens and talks on the same radio, and loses about half on the way.",
+        ],
+      },
+      {
+        title: "Full bars, no speed?",
+        text: "The bars only say how loudly you hear the router. They don't say how many neighbours are talking at the same time, or whether the router has anything to pass on. With [wifi connected and no internet](/wifi-connected-no-internet), the bars are full too.",
       },
     ],
   },
@@ -117,7 +166,7 @@ export const ANSWERS: Answer[] = [
         list: [
           "Between you and the router: the wifi is on, but the router gave this device no address. Restarting the router cures most of these.",
           "In the router: it has frozen. Its lights may be on. That proves nothing.",
-          "Behind the router: the line outside or the provider is down. The router's own page still opens, and nothing else does.",
+          "Behind the router: the line outside or the provider is down. The router's own page still opens, and nothing else does. See whether [your provider is down](/is-my-internet-down).",
           "In the name lookup (DNS): everything works, but no name is found, so every site looks dead.",
           "Nowhere at all: a login page waits for you, a blocker or a VPN says no, or the date of this device is wrong, and every secure site refuses it.",
         ],
@@ -157,7 +206,7 @@ export const ANSWERS: Answer[] = [
         list: [
           "Only on one device: that device, or how far it is from the router.",
           "On every device at once, for a few minutes: the router restarted, or the provider dropped the line.",
-          "For a few seconds, again and again: weak or crowded wifi. Neighbours, walls and microwaves all count.",
+          "For a few seconds, again and again: weak or crowded wifi. Neighbours, walls and microwaves all count. The [wifi speed test](/wifi-speed-test) shows how much is lost on the way.",
           "At the same time every day: write that down. It is the most useful thing you can tell your provider.",
         ],
       },
@@ -167,7 +216,7 @@ export const ANSWERS: Answer[] = [
           "Open this page beside the router, on a cable if you can, and leave it for an hour. The computer has to stay awake.",
           "Look at “Long sessions”: green minutes were calm, yellow and red ones weren't.",
           "Do the same where you usually sit. Calm at the router and rough there means the wifi.",
-          "Rough in both places? “On record” has the times of the outages. Your provider can look those up.",
+          "Rough in both places? “On record” has the times of the outages, and here is [how to use them on your provider](/internet-monitor).",
         ],
       },
       {
@@ -181,11 +230,53 @@ export const ANSWERS: Answer[] = [
     ],
   },
   {
+    slug: "internet-stability-test",
+    ask: "Internet stability test",
+    title: "Internet stability test: is your line steady?",
+    description:
+      "Test how stable your internet connection is: one question a second, and every minute judged calm, shaky or rough. For gaming, calls and streaming. Free, in the browser.",
+    short:
+      "Fast and stable are two different things, and nobody advertises the second one. This test began when you opened the page: it asks one tiny question a second, and judges each minute by what came back late, or not at all.",
+    first: "watch",
+    sections: [
+      {
+        title: "How to read the minutes",
+        list: [
+          "Calm: everything was answered, and at most one answer was late.",
+          "Shaky: one answer went missing, or two or three were late. A game hiccups, a call survives.",
+          "Rough: two went missing, or four were late. This is where you get shot by somebody you never saw.",
+          "Late means: more than twice the usual delay of that minute, and at least 40 ms on top of it.",
+        ],
+      },
+      {
+        title: "How long to test",
+        list: [
+          "Five minutes: enough for a line that is plainly ill. From then on the minutes count in your grade for gaming, once you have run the speed test.",
+          "An hour in the evening: the honest test, because that is when your neighbours are home too.",
+          "A night or a weekend: then you want the [internet monitor](/internet-monitor), and the times of every outage.",
+        ],
+      },
+      {
+        title: "What shakes a line",
+        list: [
+          "Wifi: distance, walls and other people's networks. Test once on a cable. If the minutes turn calm, you have your culprit.",
+          "Somebody else in the house: an upload fills the line, and everything waits behind it. The [bufferbloat test](/bufferbloat-test) shows how long.",
+          "Mobile data and satellite: you are handed from one mast or satellite to the next, and each time the line may stumble.",
+          "Your provider: rough on a cable, on every device, with nobody else online. Now you may be angry.",
+        ],
+      },
+      {
+        title: "Is this a packet loss test?",
+        text: "No. A browser has lost packets sent again without a word, so here they show up as late answers. Counting them needs a server built for it, and this page doesn't have one yet. So it says “not measured”, instead of a comforting zero.",
+      },
+    ],
+  },
+  {
     slug: "internet-monitor",
     ask: "Internet connection monitor",
-    title: "Internet monitor: log every outage, with proof",
+    title: "Internet connection monitor: log every outage",
     description:
-      "Monitor your internet connection in a browser tab: checked every second, each outage logged with its start, its length and where the line broke. Free, no account.",
+      "Monitor your internet connection online: checked every second in a browser tab, each outage logged with its start, length and place. No app, no extension, no account.",
     short:
       "Your provider says the line was fine last night. Now you have it in writing. Leave this page open: it checks your connection every second, judges every minute, and logs each outage with its start, its length and the place where the line broke.",
     first: "watch",
@@ -218,7 +309,7 @@ export const ANSWERS: Answer[] = [
       },
       {
         title: "What it won't do",
-        text: "It watches your line, not your website: whether a site is up for the rest of the world is another question, with a page of its own here. And it sees nothing while it is closed. For a record of every day of the year, you need a small computer that never sleeps.",
+        text: "It watches the uptime of your line, not of your website: whether [a site is down for everyone](/is-it-down) is another question. And it sees nothing while it is closed. For a record of every day of the year, you need a small computer that never sleeps.",
       },
     ],
   },
@@ -245,7 +336,7 @@ export const ANSWERS: Answer[] = [
         title: "Where the milliseconds come from",
         list: [
           "Distance: light in a fibre needs about 1 ms for every 100 km, there and back. No router and no “gaming” sticker beats that. Pick a closer server.",
-          "Wifi: a few milliseconds more on a good day, and sudden spikes on a bad one.",
+          "Wifi: a few milliseconds more on a good day, and sudden spikes on a bad one. The [jitter test](/jitter-test) puts a number on that.",
           "A busy line: one upload in the house can add hundreds. The test measures exactly that, as latency “while uploading”.",
           "The route: some providers send traffic for the next country through another continent. The world map shows which cities that hits.",
         ],
@@ -255,13 +346,58 @@ export const ANSWERS: Answer[] = [
         steps: [
           "Use a cable. It is dull advice, and it works better than all the rest together.",
           "Pause downloads, updates and cloud backups in the whole house.",
-          "If the line chokes when it is full, turn on smart queue management (SQM or QoS) in the router.",
+          "If [the line chokes when it is full](/bufferbloat-test), turn on smart queue management (SQM or QoS) in the router.",
           "Choose the server region with the lowest number here, not the one the game likes.",
         ],
       },
       {
         title: "Lag spikes with a good average?",
         text: "Averages lie. A match is lost in one bad second, so the page also counts late and missing answers minute by minute. Keep it open while you play, and afterwards you will know whether it was the line, or you.",
+      },
+    ],
+  },
+  {
+    slug: "jitter-test",
+    ask: "Jitter test",
+    title: "Jitter test: how even is your internet?",
+    description:
+      "Measure the jitter of your internet connection: how much the delay changes from one answer to the next, what a good value is for calls and games, and how to lower it.",
+    short:
+      "A steady 60 ms is a line you can live with. One that jumps between 20 and 120 turns your voice into a robot's. That jumping is jitter. Press “investigate” and look for it below the three dials.",
+    first: "speed",
+    sections: [
+      {
+        title: "What is good jitter?",
+        list: [
+          "Up to 8 ms: great. You will never think about it again.",
+          "Up to 20 ms: good, for games and for calls.",
+          "Up to 40 ms: a shooter feels it, and a call begins to.",
+          "Above 40 ms: poor, and above 80 bad. People ask whether you are in a tunnel.",
+        ],
+      },
+      {
+        title: "How this one is measured",
+        text: "With nothing else running, the page times one tiny question after another. Jitter is the average step from each answer to the next, up or down. Other tests work it out in other ways, so compare your line with itself, at another hour or in another room, and not with a friend's screenshot.",
+      },
+      {
+        title: "What it spoils",
+        list: [
+          "Calls: the app holds sound back for a moment to even it out. The more jitter, the longer it waits, and the more you talk over each other. The [video call test](/video-call-test) counts that in.",
+          "Games: the others don't move, they jump.",
+          "Films and music: nothing. They keep many seconds in store.",
+        ],
+      },
+      {
+        title: "How to lower it",
+        steps: [
+          "Test on a cable. If the jitter is gone, it was the wifi: move closer, or change to its 5 GHz network.",
+          "Test while nobody else is online. If it is gone now, the line was full: see [bufferbloat](/bufferbloat-test).",
+          "Still there, on a cable, at night? Then it comes from further out. Send your provider the numbers of both tests.",
+        ],
+      },
+      {
+        title: "Jitter, ping and lag",
+        text: "[Ping](/ping-so-high), or latency, is how long an answer takes. Jitter is how much that changes. Lag is what you call either of them when you lose.",
       },
     ],
   },
@@ -280,7 +416,7 @@ export const ANSWERS: Answer[] = [
         list: [
           "A way up: 5 Mbps is plenty, 1.5 is tight. Most lines are far slower up than down, and your face travels up.",
           "Calm: when a backup fills the line, voices arrive late. The test measures the delay at rest and while the line is full.",
-          "Evenness: with much jitter the words come in the wrong rhythm, and the app cuts out what is late.",
+          "Evenness: with much [jitter](/jitter-test) the words come in the wrong rhythm, and the app cuts out what is late.",
           "UDP: calls prefer it, since a late word is worse than a lost one. Some office and school networks block it, and then calls limp.",
         ],
       },
@@ -314,7 +450,7 @@ export const ANSWERS: Answer[] = [
         list: [
           "Less than 30 ms added: the line stays calm. Nothing to repair.",
           "30 to 60 ms: you would have to look for it.",
-          "60 to 200 ms: calls stutter and games lag whenever somebody uses the line.",
+          "60 to 200 ms: [calls stutter](/video-call-test) and games lag whenever somebody uses the line.",
           "More than 200 ms: one upload takes the whole house down with it.",
         ],
       },
@@ -352,7 +488,7 @@ export const ANSWERS: Answer[] = [
         list: [
           "Open: others can reach you once you have called out. Hosting, party chat and direct calls work. It is roughly what a console calls Open, Moderate or Type 2.",
           "Strict: the router uses a new port for everyone you talk to, so two strict players can't connect directly. Roughly Strict, or Type 3.",
-          "UDP blocked: worse than strict. Most online games won't connect at all.",
+          "UDP blocked: worse than strict. Most online games won't connect at all, however [good your ping](/ping-so-high) is.",
         ],
       },
       {
@@ -366,6 +502,44 @@ export const ANSWERS: Answer[] = [
           "Two routers in a row, yours and the provider's? Put one of them in bridge mode.",
           "Still strict? Your provider may share one address between many customers (CGNAT). Ask for a public address of your own.",
           "Don't put the console in the “DMZ” unless you know what that opens.",
+        ],
+      },
+    ],
+  },
+  {
+    slug: "is-my-internet-down",
+    ask: "Is my internet down?",
+    title: "Is my internet down? Check line and provider",
+    description:
+      "Check whether your internet is down and whose fault it is: this device, the wifi, the router, or an outage at your provider, which is measured from outside. Free, no account.",
+    short:
+      "If you can read this, something works. The question is what. This page follows your line stop by stop, and looks at your provider from outside: how many of its networks still answer the rest of the world.",
+    first: "status",
+    sections: [
+      {
+        title: "What the verdict means",
+        list: [
+          "The line is clear: your internet is up. If one site won't open, ask [whether that site is down](/is-it-down) instead.",
+          "The break is in this device or the wifi: nobody else has your problem. Start with [wifi that is connected without internet](/wifi-connected-no-internet).",
+          "Past your router, and your provider has gone silent: an outage. Stop restarting the router. It is innocent.",
+          "Past your router, but your provider looks fine from outside: it is your street, your cable, or your bill.",
+        ],
+      },
+      {
+        title: "How an outage is seen from outside",
+        text: "Providers seldom publish their breakdowns while they last. So this page asks IODA, a project of Georgia Tech, how many of your provider's networks can be reached at this moment, and compares that with the two days before. The same is done for your whole country. It sees a provider go dark. It doesn't see one street.",
+      },
+      {
+        title: "Down in your area?",
+        text: "Ask a neighbour. It is still the best test there is: outage maps count complaints, and measurements from outside count whole networks. If somebody with the same provider is offline too, it isn't your router.",
+      },
+      {
+        title: "Offline right now?",
+        steps: [
+          "Reading this on your phone, over mobile data? Then it is the mobile line that is being followed here, and not the one at home.",
+          "If you have opened this page before on the computer at home, open it there again. It was kept, and investigates without internet.",
+          "Look at the lights on the provider's box. The one for the line is red or dark? Then call them, and don't let them make you restart the computer.",
+          "Once it is back, leave the [internet monitor](/internet-monitor) open. The next outage then has a date and a length.",
         ],
       },
     ],
@@ -386,7 +560,7 @@ export const ANSWERS: Answer[] = [
           "No answer from here, but the company says all is well: something between you and them, like a blocker, a filter or your provider.",
           "Blocked: the question never left your device. An ad blocker or a filter stopped it, and says nothing about the service.",
           "It answers from here, and the company reports trouble: part of it is broken, and you may not have met that part yet.",
-          "Nothing answers at all: it is you. The page then shows where your line breaks.",
+          "Nothing answers at all: it is you. The page then shows where your line breaks, and whether [your provider is down](/is-my-internet-down).",
         ],
       },
       {
@@ -433,7 +607,7 @@ export const ANSWERS: Answer[] = [
       {
         title: "What you can do about it",
         steps: [
-          "Nothing in your router helps. The check has to happen at the provider.",
+          "Nothing in your router helps. The check has to happen at the provider. What you can choose yourself is [who looks up your names](/dns-leak-test).",
           "Write to them: “Please drop RPKI-invalid routes, and create ROAs for your addresses.” Whoever runs the network will understand.",
           "On a network you don't trust, a VPN or Cloudflare's WARP takes your traffic to somebody who checks.",
         ],
@@ -464,7 +638,7 @@ export const ANSWERS: Answer[] = [
       },
       {
         title: "What forged names are",
-        text: "Names can be signed (DNSSEC), so that nobody can send you to a false address. That only helps if your name server looks at the signature. This page opens two names that are signed wrongly on purpose. If one of them opens, yours doesn't look.",
+        text: "Names can be signed (DNSSEC), so that nobody can send you to a false address. That only helps if your name server looks at the signature. This page opens two names that are signed wrongly on purpose. If one of them opens, yours doesn't look. Routes can be forged too: that is the [BGP hijack test](/bgp-hijack-test).",
       },
       {
         title: "How to be read less",
@@ -510,7 +684,7 @@ export const ANSWERS: Answer[] = [
       },
       {
         title: "Your browser and your address too",
-        text: "The same panel checks this browser for holes that attackers use. If you press the button, it also asks Shodan which doors are open at your address. That one is only asked when you say so, because asking tells it your address.",
+        text: "The same panel checks this browser for holes that attackers use. If you press the button, it also asks Shodan which doors are open at your address. That one is only asked when you say so, because asking tells it your address. Who can read [which sites you open](/dns-leak-test) is another matter.",
       },
     ],
   },
@@ -534,7 +708,7 @@ export const ANSWERS: Answer[] = [
       },
       {
         title: "Is it dangerous?",
-        text: "No. Without the relay, Safari works as it did before: sites see your address, and the network can see which sites you visit, though not what you read on them. On a network you don't trust, use mobile data for what is private.",
+        text: "No. Without the relay, Safari works as it did before: sites see your address, and the network can see [which sites you visit](/dns-leak-test), though not what you read on them. On a network you don't trust, use mobile data for what is private.",
       },
       {
         title: "What to do",

@@ -10,6 +10,7 @@
     "build": "next build && node scripts/offline.mjs",
     "preview": "node scripts/serve.mjs dist 4180",
     "card": "node scripts/card.mjs",
+    "announce": "node scripts/announce.mjs",
     "frame": "node scripts/frame.mjs",
     "lint": "eslint .",
     "typecheck": "next typegen && tsc --noEmit",
