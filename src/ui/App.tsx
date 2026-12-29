@@ -154,7 +154,7 @@ export function App({ ask, first = "speed", answer, more }: Props) {
       <Alarm s={s} />
       <div className="relative isolate">
         <Light s={s} />
-        <Dressed>
+        <Dressed out={!!s.outage}>
           <div className="w-full max-w-[1240px] space-y-4 text-base">
             {ask}
             <Verdict s={s} />

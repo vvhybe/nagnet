@@ -1,9 +1,11 @@
 /** The app's name lives here and nowhere else: rename it here. */
 export const SITE = {
-  /** In search results, on shared links and in reports, where "speed test" alone could be anybody's. */
-  name: "vvhybe Speed Test",
-  /** On the page itself, and under its icon on a phone. */
-  short: "speed test",
+  /** In search results, on shared links and under its icon on a phone. */
+  name: "Nagnet",
+  /** The same, as the logo writes it: at the top of every page. */
+  short: "nagnet",
+  /** For whoever meets the name alone, as in a report. */
+  full: "Nagnet, the vvhybe speed test",
   /** Ends every title, where each letter counts. */
   by: "vvhybe",
   tagline: "A detective for your network",
@@ -12,5 +14,5 @@ export const SITE = {
   description:
     "Free internet speed test: download, upload, ping and jitter, rated for gaming, calls and streaming. Left open, it logs every outage and finds out who is to blame.",
   url: "https://speed.vvhybe.app",
-  repo: "https://github.com/vvhybe/speed-test",
+  repo: "https://github.com/vvhybe/nagnet",
 };

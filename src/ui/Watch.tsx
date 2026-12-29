@@ -20,7 +20,7 @@ export function Watch({ s }: { s: Session }) {
         {s.outage
           ? `Down for ${lasted(Math.max(0, (s.beats.at(-1)?.sent ?? s.outage.from) - s.outage.from))}. It keeps looking.`
           : s.watchingSince
-            ? `One tiny question a second since ${clock(s.watchingSince)}. When the line goes silent, a case opens by itself.`
+            ? `Nagging your line once a second since ${clock(s.watchingSince)}. When it stops answering, a case opens by itself.`
             : "Starting."}
       </p>
       {past.length > 0 && (
