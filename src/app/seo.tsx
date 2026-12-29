@@ -8,6 +8,8 @@ export function metaOf({ title, description, path }: { title: string; descriptio
     title: `${title} | ${SITE.by}`,
     description,
     alternates: { canonical: path },
+    // as much of the text, and as large a picture, as they like to show
+    robots: { index: true, "max-snippet": -1, "max-image-preview": "large" },
     openGraph: { title, description, url: path, siteName: SITE.name, type: "website", images },
     twitter: { card: "summary_large_image", title, description, images },
   };
