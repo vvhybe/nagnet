@@ -54,3 +54,15 @@ it("nobody else is asked", async () => {
   expect((await relayOnce("constructor", KEY, cache)).status).toBe(404);
   expect(fetched).not.toHaveBeenCalled();
 });
+
+it("Radar's news comes through too, and isn't mistaken for a company", async () => {
+  const item =
+    "<item><title>Out</title><link>https://blog.cloudflare.com/out/</link>" +
+    "<pubDate>Tue, 22 Dec 2026 14:00:00 GMT</pubDate><category>Outage</category></item>";
+  fetched.mockImplementation(async () => new Response(`<rss><channel>${item}</channel></rss>`));
+  const told = await relayOnce("radar", "https://speed.example/status/radar", cache);
+  expect(await told.json()).toMatchObject([{ title: "Out", kind: "outage" }]);
+  expect(fetched.mock.calls.map(([url]) => String(url))).toEqual([
+    "https://blog.cloudflare.com/tag/cloudflare-radar/rss",
+  ]);
+});

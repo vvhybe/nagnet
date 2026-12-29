@@ -35,7 +35,15 @@ const isV4 = (ip: string | null | undefined): ip is string => !!ip && !ip.includ
 export const fibreMs = (km: number) => (2 * km) / 200;
 
 export function deduce(c: Case, past: Past[] = []): Finding[] {
-  const all: Finding[] = [...underLoad(c), ...losses(c), ...reach(c), ...identity(c), ...ways(c), ...habits(c, past)];
+  const all: Finding[] = [
+    ...underLoad(c),
+    ...losses(c),
+    ...reach(c),
+    ...identity(c),
+    ...trust(c),
+    ...ways(c),
+    ...habits(c, past),
+  ];
   return all.sort((a, b) => ORDER.indexOf(a.weight) - ORDER.indexOf(b.weight));
 }
 
@@ -180,7 +188,8 @@ function reach(c: Case): Finding[] {
       because: ["The names Apple's relay lives at don't exist on this network, which is how a network turns it away."],
       fix: "If the network is yours, look for a filter or parental control in the router or the DNS service. If it isn't, use mobile data for what is private.",
     });
-  if (c.scene && c.who && (!c.scene.v6 || !c.scene.v6.ok))
+  // on a dead line nobody answers, over the old protocol or the new
+  if (c.who && c.scene?.v6 && !c.scene.v6.ok && c.scene.byNumber.some((a) => a.ok))
     found.push({
       id: "v6",
       weight: "note",
@@ -293,6 +302,56 @@ function identity(c: Case): Finding[] {
       title: "Your keys would survive a quantum computer",
       detail: "The browser and the server agreed on a key with a method built to resist one.",
       because: [`Key exchange: ${who.kex}, over ${who.tls}.`],
+    });
+  return found;
+}
+
+/** Whether the line believes whoever says "this way". */
+function trust(c: Case): Finding[] {
+  const { routes, lookups, who } = c;
+  const found: Finding[] = [];
+  if (routes?.refuses === false)
+    found.push({
+      id: "fooled",
+      weight: "warn",
+      confidence: "certain",
+      title: "Your provider follows hijacked routes",
+      detail:
+        "Networks tell each other where addresses live, and some of them lie. Yours takes a route even when its signature is false, so whoever announces your bank's address can have your traffic come to them. Encryption still protects what is in it.",
+      because: ["Cloudflare announces one address under a false signature, for tests like this. It answered you."],
+      fix: "Only the provider can change this. Ask them when they will drop RPKI-invalid routes: that is the word for it.",
+    });
+  if (routes?.refuses)
+    found.push({
+      id: "careful",
+      weight: "good",
+      confidence: "likely",
+      title: "Hijacked routes are refused",
+      detail:
+        "Somewhere between you and the internet, your provider or whoever carries it checks who may speak for an address.",
+      because: ["Of two test addresses, the one signed properly answered, and the one with a false signature didn't."],
+    });
+  if (routes?.signed === "wrong")
+    found.push({
+      id: "signed-wrong",
+      weight: "warn",
+      confidence: "likely",
+      title: "Your provider's addresses are signed for somebody else",
+      detail:
+        "Networks that check signatures may drop everything from your address, so some sites could stay out of reach.",
+      because: [`RIPE's record calls ${who?.prefix ?? "your block"}, announced by AS${who?.asn}, invalid.`],
+      fix: "Tell your provider: “your ROA doesn't match your announcement”. They'll know what it means, or should.",
+    });
+  if (lookups?.checks === false)
+    found.push({
+      id: "forged-names",
+      weight: "note",
+      confidence: "certain",
+      title: "Your name server believes forged answers",
+      detail:
+        "Names can be signed, so that nobody can send you to the wrong address. Yours doesn't look at the signature.",
+      because: ["A name whose signature is wrong on purpose was found all the same."],
+      fix: "Set the DNS server to 1.1.1.1, 8.8.8.8 or 9.9.9.9, in the router or on this device. All three check.",
     });
   return found;
 }

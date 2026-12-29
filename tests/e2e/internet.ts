@@ -6,8 +6,11 @@ import { test as base, type BrowserContext, type Locator, type Page, type Route 
  */
 
 export type Internet = {
-  /** Nothing outside answers any more, while the page's own server still does. */
-  gone: boolean;
+  /**
+   * Nothing outside answers any more, while the page's own server still does. true: every question is turned away at
+   * once. lost: nobody even says no.
+   */
+  gone: boolean | "lost";
   /** What becomes of the next uploads: answered late, or never, as on a connection that died unnoticed. */
   ups: ("late" | "dead")[];
   /** Hosts that don't answer. */
@@ -22,9 +25,24 @@ export type Internet = {
   says: Map<string, { indicator: string; description: string }>;
   /** The holes in the visitor's browser. */
   holes: (typeof HOLE)[];
+  /** What becomes of false routes and forged names: refused, unless the visitor's provider and name server are careless. */
+  careless: boolean;
+  /** The visitor took the computer elsewhere, to another provider. */
+  moved: boolean;
+  /** Sites that answer nobody, wherever they are asked from. */
+  down: Set<string>;
+  /** Blocklists that the visitor's address is on, by the name they are asked by. */
+  listed: Set<string>;
   /** Everything that was asked, by host. */
   asked: string[];
 };
+
+/** The helpers in other networks: one at the visitor's provider, one in the same country, one far away. */
+const PLACES = [
+  { country: "MA", city: "Firsttown", asn: 64500, network: "Example Telecom" },
+  { country: "MA", city: "Secondtown", asn: 64501, network: "Example Mobile" },
+  { country: "DE", city: "Falkenstein", asn: 64502, network: "Example Hosting" },
+];
 
 export const HOLE = {
   id: "CVE-2026-0001",
@@ -34,17 +52,29 @@ export const HOLE = {
   cisaExploitAdd: "2026-12-10",
 };
 const OPEN = { "access-control-allow-origin": "*", "timing-allow-origin": "*" };
-const TRACE = "ip=203.0.113.7\nloc=MA\ncolo=CMN\nhttp=http/2\ntls=TLSv1.3\nwarp=off\ngateway=off\nkex=X25519MLKEM768\n";
+const TRACE =
+  "ip=203.0.113.7\nloc=MA\ncolo=CMN\nhttp=http/2\ntls=TLSv1.3\nwarp=off\ngateway=off\nsni=plaintext\nkex=X25519MLKEM768\n";
 /** Whose the visitor's address is, as Team Cymru's list tells it by name. */
 const OWNER = {
   ".origin.asn.cymru.com": '"64500 | 203.0.113.0/24 | MA | afrinic | 2010-01-01"',
   "AS64500.asn.cymru.com": '"64500 | MA | afrinic | 2010-01-01 | EXAMPLE-AS - Example Telecom, MA"',
 };
+/** Where routers live. */
+const HOME = /^(192\.168|10|172\.20)\./;
 const json = (route: Route, body: unknown) => route.fulfill({ headers: OPEN, json: body });
 
 async function answer(route: Route, net: Internet) {
   const url = new URL(route.request().url());
   // what our own server would fetch for the page is of the internet too
+  if (url.hostname === "localhost" && url.pathname === "/status/radar" && !net.gone)
+    return json(route, [
+      {
+        title: "A country went dark",
+        url: "https://blog.cloudflare.com/dark/",
+        at: Date.UTC(2026, 11, 22),
+        kind: "outage",
+      },
+    ]);
   if (url.hostname === "localhost" && url.pathname.startsWith("/status/"))
     return net.gone
       ? route.abort()
@@ -54,15 +84,39 @@ async function answer(route: Route, net: Internet) {
         });
   if (url.hostname === "localhost") return route.continue();
   net.asked.push(url.hostname);
+  if (net.gone === "lost" && !HOME.test(url.hostname)) return;
   // a name that doesn't answer takes its time to fail
   if (net.silent.has(url.hostname)) await new Promise((r) => setTimeout(r, 300));
   if (net.late.has(url.hostname)) await new Promise((r) => setTimeout(r, 4000));
   // a home's router, and the old protocol only: neither is here
-  if (net.gone || net.silent.has(url.hostname) || /^(192\.168|10)\.|^\[/.test(url.hostname)) return route.abort();
+  if (net.gone || net.silent.has(url.hostname) || /^\[/.test(url.hostname) || HOME.test(url.hostname))
+    return route.abort();
+  if (/^invalid\.rpki\.|-badsig\.|^sigfail\./.test(url.hostname) && !net.careless) {
+    // somebody on the way drops it, which takes longer than a blocker in the browser
+    await new Promise((r) => setTimeout(r, 60));
+    return route.abort();
+  }
+  if (url.hostname.endsWith(".rpki.cloudflare.com")) return json(route, { status: url.hostname.split(".")[0] });
+  if (url.hostname === "stat.ripe.net") return json(route, { data: { status: net.careless ? "unknown" : "valid" } });
+  if (url.hostname === "api.globalping.io") {
+    if (route.request().method() !== "GET") {
+      const { target } = (route.request().postDataJSON() ?? {}) as { target?: string };
+      const headers = { ...OPEN, "access-control-allow-headers": "content-type" };
+      return route.fulfill({ status: 202, headers, json: { id: target ?? "" } });
+    }
+    const site = url.pathname.split("/").at(-1)!;
+    const result = net.down.has(site)
+      ? { status: "failed", rawOutput: "connect ETIMEDOUT" }
+      : { status: "finished", statusCode: 200, headers: {}, timings: { total: 80 } };
+    return json(route, { id: site, status: "finished", results: PLACES.map((probe) => ({ probe, result })) });
+  }
   if (url.pathname === "/cdn-cgi/trace") return route.fulfill({ headers: OPEN, body: TRACE });
   if (["/resolve", "/dns-query"].includes(url.pathname)) {
     const name = url.searchParams.get("name") ?? "";
-    const data = Object.entries(OWNER).find(([end]) => name.endsWith(end))?.[1];
+    if ([...net.listed].some((zone) => name === `7.113.0.203.${zone}`))
+      return json(route, { Status: 0, Answer: [{ name, type: 1, TTL: 60, data: "127.0.0.2" }] });
+    const told = Object.entries(OWNER).find(([end]) => name.replace("AS64599", "AS64500").endsWith(end))?.[1];
+    const data = net.moved ? told?.replace("64500", "64599").replace("Example Telecom", "Other Telecom") : told;
     return json(route, { Status: 0, Answer: data ? [{ name, type: 16, TTL: 60, data }] : [] });
   }
   if (url.pathname === "/__down") {
@@ -127,8 +181,15 @@ export const test = base.extend<{ net: Internet; home: Page }>({
       }, hosts);
     const net: Internet = {
       ...{ gone: false, ups: [], silent: new Set(), late: new Set(), blocked, dark: 0 },
-      ...{ says: new Map(), holes: [], asked: [] },
+      ...{ says: new Map(), holes: [], careless: false, moved: false, down: new Set(), listed: new Set(), asked: [] },
     };
+    // the far end of the name lookup says who came to ask for the page's own name
+    await context.routeWebSocket(/^wss:\/\/ws\.dnscheck\.tools\//, (socket) => {
+      net.asked.push("ws.dnscheck.tools");
+      const id = new URL(socket.url()).pathname.split("/").at(-1);
+      const remoteIp = "203.0.113.53";
+      setTimeout(() => socket.send(JSON.stringify({ remoteIp, qname: `${id}.test.dnscheck.tools.` })), 20);
+    });
     // Playwright refuses whatever ends in /favicon.ico before a test can answer it, and most services are asked for theirs
     await context.addInitScript(() => {
       const real = window.fetch;

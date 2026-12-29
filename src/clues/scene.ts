@@ -1,6 +1,9 @@
 import type { Asked, Reply, RouterClue, Scene } from "../detective/case";
 import { ask, bare } from "./ask";
+import { sinceJoined } from "./here";
 import { recall, remember } from "./memory";
+import { connection } from "./device";
+import { ownBeat } from "../witness/beats";
 import { askRouter } from "./router";
 
 /*
@@ -63,11 +66,13 @@ export async function lookAround(router?: RouterClue): Promise<Scene> {
   // where the browser knows of no network an answer would be a surprise: it gets less time
   const ms = navigator.onLine ? 5000 : 1500;
   const who = async (name: string, reply: Promise<Reply>): Promise<Asked> => ({ who: name, ...bare(await reply) });
-  const [address, door, fresh, v6, byNumber, byName] = await Promise.all([
+  const site = ownBeat(location.hostname);
+  const [address, door, fresh, v6, own, byNumber, byName] = await Promise.all([
     holdsAddress(),
     router ?? askRouter(),
     askFreshName(HOSTS, ms),
     ask("https://[2606:4700:4700::1111]/cdn-cgi/trace", { ms: Math.min(ms, 3000), expect: isTrace }),
+    site ? ask(site, { ms, expect: (text) => text.trim() === "1" }).then(bare) : null,
     Promise.all([
       who("Cloudflare", ask("https://1.1.1.1/cdn-cgi/trace", { ms, expect: isTrace })),
       who("Google", ask("https://8.8.8.8/resolve?name=example.com&type=A", { ms, expect: isLookup })),
@@ -77,7 +82,16 @@ export async function lookAround(router?: RouterClue): Promise<Scene> {
       who("Google", ask("https://dns.google/resolve?name=example.com&type=A", { ms, expect: isLookup })),
     ]),
   ]);
-  const others = [...byNumber, ...byName].some((a) => a.ok);
+  const others = [...byNumber, ...byName, own, v6].some((a) => a?.ok);
   const freshName = !fresh.ok && others ? await askFreshName(OTHERS, ms) : fresh;
-  return { at: Date.now(), online: navigator.onLine, address, router: door, byNumber, byName, freshName, v6: bare(v6) };
+  const type = connection()?.type;
+  return {
+    ...{
+      at: Date.now(),
+      online: navigator.onLine,
+      mobile: type ? type === "cellular" : null,
+      worked: !!sinceJoined().worked,
+    },
+    ...{ address, router: door, byNumber, byName, own, freshName, v6: bare(v6) },
+  };
 }

@@ -1,9 +1,10 @@
 import { useState, type FormEvent, type ReactNode } from "react";
 import { SAFETY } from "../detective/tongue";
 import { pageOf, type Hole } from "../security/nvd";
-import { checkModel, lookFromOutside, type Session } from "../session";
+import { checkModel, lookFromOutside, type Safety, type Session } from "../session";
 import type { Level } from "../status/read";
-import { cx, Empty, LEVEL, Light, Out, plural } from "./bits";
+import type { News } from "../security/radar";
+import { cx, day, Empty, LEVEL, Light, Out, plural } from "./bits";
 import { Field, Live, Pill } from "./controls";
 
 const SHOWN = 5;
@@ -17,7 +18,10 @@ export function Security({ s }: { s: Session }) {
         <Router s={s} />
         <Address s={s} />
       </div>
-      <Attacks s={s} />
+      <div className="min-w-0 space-y-9">
+        <Attacks s={s} />
+        <Radar s={s} />
+      </div>
     </div>
   );
 }
@@ -115,14 +119,18 @@ function Router({ s }: { s: Session }) {
 }
 
 function Address({ s }: { s: Session }) {
-  const { outside: o, asking, trouble } = s.safety;
+  const { outside: o, lists, asking, trouble } = s.safety;
+  const listed = !!lists?.on.length;
   return (
-    <Part title="Your address, from outside" level={o ? (o.doors.at(0)?.level ?? null) : undefined}>
+    <Part
+      title="Your address, from outside"
+      level={o ? (o.doors.at(0)?.level ?? (listed ? "alert" : null)) : undefined}
+    >
       {!o && (
         <>
           <p className="max-w-[60ch] text-dim">
-            Shodan knocks on every address of the internet and keeps what opened. Asking it tells it your address, so it
-            is only asked if you say so.
+            Shodan knocks on every address of the internet and keeps what opened, and four blocklists keep who sent spam
+            or attacks. Asking tells them your address, so they are only asked if you say so.
           </p>
           <Pill className="mt-3" disabled={!!asking || !s.case.who} onClick={() => void lookFromOutside()}>
             {asking === "outside" && <Live />}
@@ -158,10 +166,41 @@ function Address({ s }: { s: Session }) {
           <p className="mt-2 text-sm text-dim">
             The record can be days old, and with mobile or shared addresses a door may be a neighbour&apos;s.
           </p>
-          <Jab s={s}>{SAFETY.open}</Jab>
         </>
       )}
+      {asking !== "outside" && (o || lists) && <Listing lists={lists} />}
+      {o && o.doors.length > 0 ? <Jab s={s}>{SAFETY.open}</Jab> : listed && <Jab s={s}>{SAFETY.listed}</Jab>}
     </Part>
+  );
+}
+
+function Listing({ lists }: Pick<Safety, "lists">) {
+  const on = lists?.on ?? [];
+  return (
+    <p className="mt-3 flex items-start gap-2.5">
+      <Light level={on.length ? "alert" : lists?.asked ? null : "info"} size={15} className="mt-1" />
+      <span className="max-w-[60ch]">
+        {on.length ? (
+          <>
+            On the list of{" "}
+            {on.map((l, i) => (
+              <span key={l.name}>
+                {i > 0 && ", "}
+                <Out href={l.page}>{l.name}</Out>
+              </span>
+            ))}{" "}
+            for spam or attacks, from here or from whoever had this address before. Sites that look at it ask whether
+            you are a robot, or turn you away.
+          </>
+        ) : !lists ? (
+          "The blocklists only know the older kind of address (IPv4), and yours is the new one."
+        ) : lists.asked ? (
+          `On none of the ${lists.asked} blocklists that answered.`
+        ) : (
+          "None of the blocklists answered."
+        )}
+      </span>
+    </p>
   );
 }
 
@@ -219,6 +258,37 @@ function Attacks({ s }: { s: Session }) {
           </ul>
         </>
       )}
+    </Part>
+  );
+}
+
+const KINDS: Record<News["kind"], string> = {
+  outage: "outage",
+  attack: "attack",
+  hole: "security hole",
+  routes: "hijacked routes",
+};
+
+function Radar({ s }: { s: Session }) {
+  const { radar } = s.safety;
+  if (!radar?.length) return null;
+  return (
+    <Part title="What Cloudflare saw happen">
+      <p className="max-w-[60ch] text-dim">
+        Cloudflare carries a fifth of the web, and writes down who went dark and who was attacked.{" "}
+        <Out href="https://radar.cloudflare.com">See it live</Out>
+      </p>
+      <ul className="mt-3">
+        {radar.map((n) => (
+          <li key={n.url} className="flex items-baseline gap-3 border-t border-edge py-2.5">
+            <span className="min-w-0 flex-1">
+              <Out href={n.url}>{n.title}</Out>
+              <span className="mt-0.5 block readout text-dim">{KINDS[n.kind]}</span>
+            </span>
+            <span className="shrink-0 readout text-dim">{day(n.at, false)}</span>
+          </li>
+        ))}
+      </ul>
     </Part>
   );
 }

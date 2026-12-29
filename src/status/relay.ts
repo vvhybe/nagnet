@@ -1,3 +1,4 @@
+import { readRadar } from "../security/radar.ts";
 import {
   readApple,
   readAws,
@@ -8,7 +9,6 @@ import {
   readPlaystation,
   readStatuspage,
   readXai,
-  type Official,
 } from "./read.ts";
 
 /*
@@ -27,7 +27,7 @@ const json = async (url: string) => (await get(url)).json() as Promise<unknown>;
 
 const APPLE = "https://www.apple.com/support/systemstatus/data";
 const MICROSOFT = "https://status.cloud.microsoft/api/posts";
-const RELAYED: Record<string, () => Promise<Official>> = {
+const RELAYED: Record<string, () => Promise<unknown>> = {
   apple: async () => readApple(await text(`${APPLE}/system_status_en_US.js`)),
   "apple-developers": async () => readApple(await text(`${APPLE}/developer/system_status_en_US.js`)),
   playstation: async () => readPlaystation(await json("https://status.playstation.com/data/statuses/region/SCEA.json")),
@@ -37,6 +37,7 @@ const RELAYED: Record<string, () => Promise<Official>> = {
   mistral: async () => readStatuspage(await json("https://status.mistral.ai/api/v2/summary.json")),
   xai: async () => readXai(await text("https://status.x.ai/feed.xml")),
   deepseek: async () => readDeepseek(await text("https://status.deepseek.com/history.rss")),
+  radar: async () => readRadar(await text("https://blog.cloudflare.com/tag/cloudflare-radar/rss")),
   // this one is open to pages, but far too long for a phone that pays by the megabyte
   fastly: async () => readFastly(await text("https://www.fastlystatus.com/rss"), Date.now()),
   aws: async () => {

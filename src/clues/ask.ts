@@ -5,6 +5,12 @@ import type { Reply } from "../detective/case";
  * failed at once or was never answered is the one more thing that can be known, so it is kept.
  */
 
+/**
+ * No server is this near. A question that fails sooner never left: an ad blocker, the browser's own protection or a
+ * filter for names said no on the spot. A name that really doesn't answer takes hundreds of milliseconds to fail.
+ */
+export const AT_ONCE_MS = 15;
+
 type Options = {
   ms?: number;
   /** The server doesn't let pages read its answers: that one came is all there is to know. */
