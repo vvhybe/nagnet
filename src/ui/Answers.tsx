@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ANSWERS, type Answer, type Section } from "../answers/answers";
+import { ANSWERS, LINK, type Answer, type Section } from "../answers/answers";
 import { cx, PANEL } from "./look"; // not from bits: its icons only work in a browser
 
 /** The question somebody came with, and its answer in a breath. */
@@ -41,7 +41,11 @@ function Said({ title, text, list, steps }: Section) {
   return (
     <section className="mb-8 max-w-[68ch] break-inside-avoid last:mb-0">
       <h2 className="font-display text-xl leading-tight font-medium tracking-[-0.015em]">{title}</h2>
-      {text && <p className="mt-3 text-fg/75">{text}</p>}
+      {text && (
+        <p className="mt-3 text-fg/75">
+          <Words text={text} />
+        </p>
+      )}
       {list && (
         <ul className="mt-2">
           {list.map((line) => (
@@ -55,7 +59,7 @@ function Said({ title, text, list, steps }: Section) {
         <ol className="mt-3 list-decimal space-y-2 pl-5 text-fg/75 marker:text-signal">
           {steps.map((line) => (
             <li key={line} className="pl-1.5">
-              {line}
+              <Words text={line} />
             </li>
           ))}
         </ol>
@@ -66,13 +70,32 @@ function Said({ title, text, list, steps }: Section) {
 
 /** What comes before a colon is what the line is about. */
 function Line({ text }: { text: string }) {
-  const [, name, rest] = /^([^:.]{2,70}):( .+)$/s.exec(text) ?? [];
-  if (!name) return text;
+  const [, name, rest] = /^([^:.[]{2,70}):( .+)$/s.exec(text) ?? [];
+  if (!name) return <Words text={text} />;
   return (
     <>
       <strong className="font-medium text-fg">{name}:</strong>
-      {rest}
+      <Words text={rest} />
     </>
+  );
+}
+
+/** A text in which `[words](/slug)` leads to another answer. */
+function Words({ text }: { text: string }) {
+  // split by a pattern with two groups: a text, the words, their address, and so on
+  return text.split(LINK).map((part, i, all) =>
+    i % 3 === 0 ? (
+      part
+    ) : i % 3 === 1 ? (
+      <Link
+        key={i}
+        href={all[i + 1]}
+        prefetch={false}
+        className="text-fg underline decoration-signal/60 underline-offset-4 transition-colors hover:decoration-signal"
+      >
+        {part}
+      </Link>
+    ) : null,
   );
 }
 

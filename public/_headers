@@ -13,3 +13,7 @@
 # named after what is in them
 /_next/static/*
   Cache-Control: public, max-age=31536000, immutable
+
+# the same site under Cloudflare's own name: search engines are to list the real address only
+https://:project.pages.dev/*
+  X-Robots-Tag: noindex
