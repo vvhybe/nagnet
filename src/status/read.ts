@@ -25,6 +25,14 @@ export type Official = {
   parts: Part[];
 };
 
+/** What our own function brought, which a login page or an older version of it may have answered for. */
+export function asOfficial(told: unknown): Official {
+  const { health, says, incidents, parts } = (told ?? {}) as Partial<Official>;
+  if (!SCALE.includes(health!) || typeof says !== "string" || !Array.isArray(incidents) || !Array.isArray(parts))
+    throw new Error("not what a company says of itself");
+  return told as Official;
+}
+
 const SCALE: Health[] = ["ok", "maintenance", "trouble", "outage"];
 export const worst = (all: Health[]): Health =>
   all.reduce((a, b) => (SCALE.indexOf(b) > SCALE.indexOf(a) ? b : a), "ok" as Health);
