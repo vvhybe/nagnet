@@ -7,6 +7,7 @@ test("opens in the frame of the vvhybe apps", async ({ home }) => {
   await expect(home.getByRole("heading", { level: 1 })).toHaveText(SITE.title);
   await expect(home.getByRole("link", { name: SITE.short, exact: true })).toHaveAttribute("href", "/");
   await expect(home.getByRole("link", { name: "source ↗" })).toHaveAttribute("href", /github\.com\/vvhybe/);
+  await expect(home.getByRole("link", { name: "sponsor" })).toHaveAttribute("href", "https://vvhybe.com/sponsor");
   const footer = home.getByRole("contentinfo");
   await expect(footer).toContainText("© 2026 vvhybe. No data collected.");
   await expect(footer.getByRole("link")).toHaveText(["Home", "About", "Privacy", "License"]);

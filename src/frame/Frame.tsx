@@ -1,9 +1,16 @@
 import type { ElementType, ReactNode } from "react";
 
 /*
- * The frame every app on vvhybe.app wears: its icon and name, where its source is, and one quiet line at the end.
+ * The frame every app on vvhybe.app wears: its icon and name, how to sponsor it, where its source is, and one quiet
+ * line at the end.
  * src/frame/ is copied as is between the apps' repos: it imports nothing of one app's.
  */
+
+/**
+ * Where the sponsor button leads: an address of vvhybe's own, which sends people on. Who takes the money can then change
+ * in one place, and no app has to.
+ */
+const SPONSOR = "https://vvhybe.com/sponsor";
 
 export type AppInfo = {
   name: string;
@@ -46,7 +53,7 @@ type Props = {
 export function Frame({ app, link: Inside, children }: Props) {
   return (
     <div className="flex min-h-dvh flex-col font-sans text-sm">
-      <header className="flex items-center gap-2.5 px-4 py-3 sm:px-6">
+      <header className="flex items-center gap-2.5 px-4 py-3 whitespace-nowrap sm:px-6">
         <img src={app.icon} alt="" width={28} height={28} className="size-7 rounded-md" />
         {Inside ? (
           <Inside href="/" className="py-1 text-base font-semibold">
@@ -56,10 +63,30 @@ export function Frame({ app, link: Inside, children }: Props) {
           <h1 className="text-base font-semibold">{app.name}</h1>
         )}
         <a
+          href={SPONSOR}
+          target="_blank"
+          rel="noopener noreferrer"
+          // as low as the icon, so the header stays as it is; what a finger can hit is taller. The smallest phones have
+          // no room for the word next to a long name: there it is the heart alone
+          className="group relative ml-auto flex h-7 items-center gap-1.5 rounded-full border border-edge pr-3 pl-2.5 transition-colors duration-150 after:absolute after:-inset-x-1 after:-inset-y-2 hover:border-dim max-[360px]:px-1.75"
+        >
+          <svg
+            viewBox="0 0 16 16"
+            aria-hidden="true"
+            className="size-3.5 fill-transparent stroke-current stroke-[1.5] transition-colors duration-150 group-hover:fill-current"
+          >
+            <path
+              strokeLinejoin="round"
+              d="M8 13.6 2.6 8.3a3.4 3.4 0 0 1 0-4.9 3.5 3.5 0 0 1 4.9 0l.5.5.5-.5a3.5 3.5 0 0 1 4.9 0 3.4 3.4 0 0 1 0 4.9z"
+            />
+          </svg>
+          <span className="max-[360px]:sr-only">sponsor</span>
+        </a>
+        <a
           href={app.repo}
           target="_blank"
           rel="noopener noreferrer"
-          className="ml-auto text-dim underline-offset-2 hover:text-fg hover:underline"
+          className="ml-1.5 text-dim underline-offset-2 hover:text-fg hover:underline"
         >
           source ↗
         </a>

@@ -69,7 +69,7 @@ and the vvhybe mark aren't part of it, so a copy for others needs its own. Go th
 | Picture for shared links | the same `pnpm card`, with the words from `src/site.ts` |
 | Picture for links to the repository | `pnpm card` too, as [`repository.png`](pictures/repository.png). Its joke is in [`scripts/card.mjs`](../scripts/card.mjs). GitHub shows it once you upload it in the repository's settings, under Social preview |
 | His manners | [`src/detective/tongue.ts`](../src/detective/tongue.ts). He says "nag" a lot, which makes less sense under another name |
-| Header and footer | [`src/frame/`](../src/frame) says vvhybe. Make your own, or take it out |
+| Header and footer | [`src/frame/`](../src/frame) says vvhybe, and its sponsor button pays vvhybe. Make your own, or take it out |
 | The key for search engines | the file in `public/` that is named after its content. It is this site's, so delete it or make one |
 | Whom the page asks | the list in [`src/app.ts`](../src/app.ts). The privacy page is written from it, so if you change who is asked, change it too |
 
