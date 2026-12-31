@@ -279,6 +279,7 @@ pnpm dev        # http://localhost:3000
 | `pnpm preview` | serves that folder, as it is online |
 | `pnpm check` | lint, types and format |
 | `pnpm test` | unit tests, then a browser against an imitated internet. Build first |
+| `pnpm commit` | asks what you changed, and writes the commit message with you |
 | `pnpm trial:home` | fifteen homes in trouble. Linux only, no root |
 | `pnpm trial` | a line that loses exactly 3%, in Docker |
 | `pnpm trial:phone` | the same bad line, for the phone in your hand |

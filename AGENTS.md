@@ -32,4 +32,8 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 - **Not measured is never shown as zero,** and the jokes never touch the facts.
 - **The docs are part of the change.** `docs/verdict.md` draws the tree and `docs/numbers.md` lists the limits of the
   scores. `src/docs.test.ts` checks links, commands and the tree's questions, and no more than that.
+- **`ACCESSIBILITY.md` must be true.** It says what the page does for people who can't see it, press it or bear it moving,
+  and where it falls short. `tests/e2e/everyone.spec.ts` checks a part of that.
 - **Before a commit:** `pnpm check && pnpm build && pnpm test`.
+- **Commit messages** are conventional ("fix: what is true now"), and only people sign them: no `Co-Authored-By` line for
+  an assistant, and none in a pull request. `commitlint.config.js` turns them away.

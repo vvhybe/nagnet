@@ -64,8 +64,29 @@ pnpm check && pnpm build && pnpm test
 
 If you touched a verdict, run `pnpm trial:home` too. It breaks fifteen networks and takes a minute and a half.
 
-A commit message says in one line what is true now that wasn't before: *"fix: a company is asked once a minute, whoever
-wants to know"*. A pull request does one thing, and says how you know that it works.
+A pull request does one thing, and says how you know that it works.
+
+## What a commit says
+
+In one line, what is true now that wasn't before: *"fix: a company is asked once a minute, whoever wants to know"*. The
+word in front is from [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/):
+
+| Kind | When |
+| --- | --- |
+| `feat` | it can do something it couldn't |
+| `fix` | it did something wrong, and doesn't anymore |
+| `docs` | only what people read about it changed |
+| `test` | tests and labs |
+| `perf`, `refactor`, `style` | it does the same, but faster, written better, or only laid out differently |
+| `build`, `ci` | how it is built, and what runs on GitHub |
+| `revert`, `chore` | an earlier commit is taken back; whatever is left |
+
+`pnpm commit` asks you for all of it, question by question. If you'd rather write it yourself, do: a hook reads every
+message and sends it back if something is missing. Another one lints and formats the files you are about to commit. Both
+came with `pnpm install`, and pull requests are checked the same way.
+
+**Only people sign.** Somebody who helped you gets a `Co-Authored-By` line. An assistant or a bot doesn't, and the hook
+turns it away.
 
 ## Recipes
 
