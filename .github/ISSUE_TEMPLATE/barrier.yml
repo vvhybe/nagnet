@@ -1,0 +1,37 @@
+name: The page is in my way
+description: You couldn't read it, reach it, hear it or press it, or it made you unwell.
+title: "In my way: "
+labels: ["accessibility"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you. You know something about this page that no test here has found. You don't have to say why you use what you use.
+  - type: textarea
+    id: what
+    attributes:
+      label: What did you want to do, and what happened instead?
+      placeholder: I wanted to know why I was offline. The screen reader read the numbers of the test over and over, and never the verdict.
+    validations:
+      required: true
+  - type: dropdown
+    id: how-bad
+    attributes:
+      label: How far did you get?
+      options:
+        - Not at all. I couldn't get my answer.
+        - I got there in a roundabout way.
+        - I got there, and it was annoying.
+    validations:
+      required: true
+  - type: input
+    id: where
+    attributes:
+      label: Which browser, on what, and with what?
+      description: A screen reader, a magnifier, voice control, a switch, large letters, high contrast. Only if you don't mind saying.
+      placeholder: Firefox on Windows, with NVDA
+  - type: textarea
+    id: else
+    attributes:
+      label: What would have helped?
+      description: Skip it if you don't know. Finding out is our job.

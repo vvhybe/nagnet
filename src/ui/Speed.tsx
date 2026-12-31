@@ -104,7 +104,7 @@ function Dial({
         <span
           className={cx(
             "font-display text-[4.25rem] leading-none font-light tracking-[-0.045em] tabular-nums",
-            none && "tracking-normal text-edge",
+            none && "tracking-normal text-dim/70",
             live && "lit",
           )}
         >

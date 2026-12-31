@@ -52,6 +52,7 @@ export function Findings({
                   size={16}
                   weight="bold"
                   className="transition-transform duration-200 ease-snap group-open:rotate-45"
+                  aria-hidden
                 />
                 <span className="sr-only">. Show the evidence</span>
               </span>
@@ -102,6 +103,7 @@ export function Uses({ all, kind }: { all: Quality[] | null; kind: boolean }) {
                 size={14}
                 weight="bold"
                 className="shrink-0 transition-transform duration-200 ease-snap group-open:rotate-45"
+                aria-hidden
               />
               <span className="sr-only">Show everything that counts</span>
             </summary>

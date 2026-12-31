@@ -23,6 +23,8 @@ tried on the real thing, and one honest report is worth more than another hundre
 - **A real login page**, in a hotel, a train or an airport.
 - **Apple's Private Relay**, switched on, and on a network that forbids it.
 - **A line without IPv4**, or behind a shared address.
+- **A screen reader, voice control or a switch.** What the page does for them, and where it falls short, is in
+  [If the page is in your way](ACCESSIBILITY.md).
 
 ## Good first things to fix
 
