@@ -9,7 +9,7 @@ import { SITE } from "./site";
 
 const read = (file: string) => readFileSync(file, "utf8");
 // not src/rays/: that page was written by somebody else
-const PAGES = [...globSync("*.md"), ...globSync("docs/*.md"), ...globSync("desk/*.md")];
+const PAGES = ["*.md", ".github/*.md", "docs/*.md", "desk/*.md"].flatMap((where) => globSync(where));
 
 const prose = (text: string) => text.replace(/^```[\s\S]*?^```/gm, "");
 const leadsTo = (text: string) => [

@@ -5,6 +5,9 @@ The most useful thing you can send isn't code. It's **a verdict that was wrong**
 This program tells people who is to blame. Each time it blames the wrong one, somebody restarts a router for nothing or
 shouts at a provider who did no harm. You were there when it happened, and nobody else was.
 
+The app is rude, but only to lines, routers and providers. [How we talk to each other](CODE_OF_CONDUCT.md) is another
+matter.
+
 ## When it was wrong
 
 Press `/` and type `why`: that is the console, near the end of the page. It prints every question the verdict was made

@@ -393,6 +393,10 @@ you don't have to know any code.
 If you do write code, [CONTRIBUTING](CONTRIBUTING.md) has what is needed most, good first things to fix, and recipes for a
 new company, a new cause, a new page or a new insult. For a hole in the security, there is [SECURITY](SECURITY.md).
 
+If you can't see, reach or press something on the page, [ACCESSIBILITY](ACCESSIBILITY.md) says what it does, where it falls
+short, and how to tell us. The app is rude to lines and providers. People are treated
+[better than that](CODE_OF_CONDUCT.md).
+
 ## Who makes it possible
 
 The verdicts are ours, but much of what they rest on is measured by others, who answer strangers for free.
