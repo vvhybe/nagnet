@@ -64,7 +64,8 @@ export function Speed({ s }: { s: Session }) {
           How much the delay changes from one answer to the next, with nothing else running.
         </Small>
         <Small name="Packet loss" value={n.missing === null ? null : n.missing * 100} decimals={1} suffix="%">
-          Browsers hide lost packets. Counting them needs a relay server, which isn&apos;t set up yet.
+          Browsers hide lost packets, so these are counted through a relay server. Where none answers, nothing is
+          measured.
         </Small>
         <Small name="Sent again" value={speed?.resent == null ? null : speed.resent * 100} decimals={1} suffix="%">
           Packets the test server had to repeat. A test fills the line on purpose, so several percent is ordinary.
