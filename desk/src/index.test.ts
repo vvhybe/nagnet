@@ -131,3 +131,7 @@ it("stops at 80% of what is free", () => {
   expect(RELAY_LIMIT).toBe(800e9);
   expect(READS_LIMIT).toBe(8e6);
 });
+
+it("the file that Cloudflare starts exports nothing else", async () => {
+  expect(Object.keys(await import("./worker"))).toEqual(["default"]);
+});

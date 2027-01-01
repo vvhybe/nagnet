@@ -1,0 +1,13 @@
+# What the desk needs to know. Copy this file to .dev.vars, which git ignores, and fill in the copy.
+# Where each one comes from: README.md, next to this file.
+
+# the Cloudflare account that all of it lives in
+ACCOUNT_ID=
+
+# Realtime → TURN Server. Not "Serverless SFU": its keys look alike, and the relay refuses them
+TURN_KEY_ID=
+# secret, and shown only once
+TURN_KEY_API_TOKEN=
+
+# an API token with one permission: Account → Account Analytics → Read. Secret, and shown only once
+ANALYTICS_TOKEN=

@@ -8,3 +8,8 @@ test-results/
 playwright-report/
 *.tsbuildinfo
 .superpowers/
+# secrets, for this computer only
+.dev.vars*
+.env*
+!*.example
+.wrangler/
