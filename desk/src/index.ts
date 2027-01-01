@@ -119,7 +119,3 @@ export async function run(env: Env, now: Date, fetch: typeof globalThis.fetch): 
     httpMetadata: { contentType: "application/json", cacheControl: "no-store" },
   });
 }
-
-export default {
-  scheduled: (event: { scheduledTime: number }, env: Env) => run(env, new Date(event.scheduledTime), fetch),
-};
