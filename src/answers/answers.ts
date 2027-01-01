@@ -5,7 +5,7 @@ import { SERVICES } from "../status/sources";
  * What people ask a search engine when their line lets them down. Each question gets a page of its own: the same
  * detective, with the panel that answers it moved up, and a text that is of use to someone who never presses a button.
  * The rule for a new one: the page must really be able to find the answer. There is no packet loss test here, because
- * without the relay (desk/) the page can't measure it.
+ * only a copy with the relay (desk/) can measure it.
  */
 
 /** In a text, `[words](/slug)` leads to another page. */
@@ -271,7 +271,7 @@ export const ANSWERS: Answer[] = [
       },
       {
         title: "Is this a packet loss test?",
-        text: "No. A browser has lost packets sent again without a word, so here they show up as late answers. Counting them needs a server built for it, and this page doesn't have one yet. So it says “not measured”, instead of a comforting zero.",
+        text: "No. A browser has lost packets sent again without a word, so in these minutes they show up as late answers. The speed test is the one that counts them, with packets nobody sends again. Where it can't, it says “not measured”, instead of a comforting zero.",
       },
     ],
   },

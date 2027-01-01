@@ -80,8 +80,9 @@ A browser repairs lost packets silently, so a page that wants to count them need
 channel that never resends and never waits. The page calls *itself* through a relay, sends a numbered packet twenty times
 a second, and counts the numbers that never arrive.
 
-That takes a relay, and a relay costs its owner something. The one for this project is in [`desk/`](../desk/README.md),
-and **on nagnet.vvhybe.app it isn't running**, so there the page says "not measured". Everything else works without it.
+That takes a relay, and a relay costs its owner something. The one for this project is in [`desk/`](../desk/README.md).
+On nagnet.vvhybe.app it runs until 80% of what is free that month is used. From then on the page says **"not measured"**,
+as it does in a copy without a relay and on a network that lets no UDP through. Everything else works without it.
 
 "Sent again", next to it, is a different witness: the share of packets that Cloudflare's server had to send twice, as its
 own system counted them. It needs a thousand packets before it says anything.

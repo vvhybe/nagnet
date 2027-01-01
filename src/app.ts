@@ -61,6 +61,16 @@ export const APP: AppInfo = {
         when: "When you investigate",
         why: "UDP, NAT and distances",
       },
+      // only a copy with a relay (desk/) asks it
+      ...(process.env.NEXT_PUBLIC_FILES
+        ? [
+            {
+              who: `Cloudflare's relay, with a password from ${new URL(process.env.NEXT_PUBLIC_FILES).hostname}`,
+              when: "When you investigate",
+              why: "how many packets get lost on the way",
+            },
+          ]
+        : []),
       {
         who: "dnscheck.tools and ippacket.stream",
         when: "When you investigate, or press “check”",
