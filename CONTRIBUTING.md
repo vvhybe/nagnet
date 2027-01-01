@@ -126,8 +126,8 @@ Then run `pnpm knocks`. Some companies forbid other sites to load even their ico
 ### A page for a question
 
 One entry in [`src/answers/answers.ts`](src/answers/answers.ts), and two rules. The app must really be able to find the
-answer: "packet loss test" is typed by many, and has no page, because this one can't count it. And the text must be of use
-to somebody who never presses a button. Two pages that differ in a word or two are one page too many.
+answer: "packet loss test" is typed by many, and has no page, because only a copy with a relay can count it. And the text
+must be of use to somebody who never presses a button. Two pages that differ in a word or two are one page too many.
 
 ### An insult
 

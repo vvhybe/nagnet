@@ -229,8 +229,9 @@ He goes for the line, the router and the provider, and never for who you are. Pr
 
 - **A dead line and a frozen router look the same** in a browser that lets no page knock on the router. Chrome lets it if
   you allow it, and there the two can be told apart. Elsewhere it names both, the likelier first.
-- **Lost packets** can only be counted with a relay, and somebody has to run one. [`desk/`](desk/README.md) has all it
-  takes, but nagnet.vvhybe.app doesn't, so there it says "not measured".
+- **Lost packets** can only be counted with a relay, and somebody has to run one. nagnet.vvhybe.app does, with
+  [`desk/`](desk/README.md), until most of what is free that month is used up. Then it says "not measured", as it does in
+  a copy without a relay.
 - **YouTube, Netflix, Spotify, Steam, TikTok, X and Telegram** publish no status that a page could read. You only learn
   whether they answer.
 - **It has never met a real iPhone.** All its tests run on Linux. If you have a Mac or a phone,
@@ -246,7 +247,7 @@ network, and everyone it talks to sees your address, as any site you open does.
 | on opening | Cloudflare and Google, your router, the companies it lists, and those who know about your provider and your browser |
 | every second | this site, to hear whether the line is still there |
 | every five minutes | the companies again, and who watches your provider from outside |
-| when you investigate | Cloudflare's test servers, two STUN servers, Amazon's data centres, and two who know about name servers |
+| when you investigate | Cloudflare's test servers and its relay, two STUN servers, Amazon's data centres, and two who know about name servers |
 | only when you ask for it | Globalping about a site, NVD about your router model, and Shodan's InternetDB and four blocklists about your address |
 
 [The privacy page](https://nagnet.vvhybe.app/privacy) names every one of them, with the reason. It is made from
